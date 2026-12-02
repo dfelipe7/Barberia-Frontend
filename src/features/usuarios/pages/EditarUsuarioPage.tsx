@@ -16,6 +16,7 @@ import {
   editarUsuarioSchema,
   type EditarUsuarioFormValues,
 } from '../schemas/usuario.schema';
+import { MAX_NOMBRE_APELLIDO, MAX_TELEFONO } from '../../../shared/schemas/comunes.schema';
 import { mapApiError } from '../../../shared/lib/mapApiError';
 import { useReturnToPrevious } from '../../../shared/lib/useReturnToPrevious';
 import { useConfirm } from '../../../shared/contexts/ConfirmContext';
@@ -353,6 +354,7 @@ export const EditarUsuarioPage: React.FC = () => {
               <input
                 id="nombre"
                 type="text"
+                maxLength={MAX_NOMBRE_APELLIDO}
                 className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
                 {...register('nombre')}
               />
@@ -368,6 +370,7 @@ export const EditarUsuarioPage: React.FC = () => {
               <input
                 id="apellido"
                 type="text"
+                maxLength={MAX_NOMBRE_APELLIDO}
                 className={`form-control ${errors.apellido ? 'is-invalid' : ''}`}
                 {...register('apellido')}
               />
@@ -448,8 +451,9 @@ export const EditarUsuarioPage: React.FC = () => {
                     <input
                       id="telefono"
                       type="tel"
+                      maxLength={MAX_TELEFONO}
                       className={`form-control ${errors.telefono ? 'is-invalid' : ''}`}
-                      placeholder="+57 300 000 0000"
+                      placeholder="+573000000000"
                       {...register('telefono')}
                     />
                     {errors.telefono && (

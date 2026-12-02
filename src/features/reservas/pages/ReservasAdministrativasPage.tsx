@@ -4,6 +4,8 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
+  LayoutGrid,
+  List,
   RotateCw,
   Scissors,
   UserRound,
@@ -21,7 +23,11 @@ import {
   useModificarReservaAdministrativa,
   useReservasAdministrativas,
 } from '../api/reservas.facade';
-import { useBarberosCatalogo } from '../../barberos/api/barberos.facade';
+import {
+  filtrarBarberosConServiciosActivos,
+  useBarberosCatalogo,
+} from '../../barberos/api/barberos.facade';
+import { useServiciosCatalogo } from '../../servicios/api/servicios.facade';
 import { mapApiError } from '../../../shared/lib/mapApiError';
 import Button from '../../../shared/ui/Button';
 import BackLink from '../../../shared/ui/BackLink';
@@ -30,6 +36,7 @@ import { useConfirm } from '../../../shared/contexts/ConfirmContext';
 import { useToastContext } from '../../../shared/ui/ToastContext';
 import ReservasFiltrosBar from '../components/ReservasFiltrosBar';
 import ReservaDetalleDrawer from '../components/ReservaDetalleDrawer';
+import AgendaBarberosGrid from '../components/AgendaBarberosGrid';
 import {
   ESTADOS_RESERVA_LABELS as estados,
   hoyISO,
@@ -42,6 +49,7 @@ export default function ReservasAdministrativasPage() {
   const confirm = useConfirm();
   const { showToast } = useToastContext();
   const { data: listaBarberos = [] } = useBarberosCatalogo();
+  const { data: listaServicios = [] } = useServiciosCatalogo();
 
   const barberosOrdenados = useMemo(
     () => [...listaBarberos].sort((a, b) => a.nombre.localeCompare(b.nombre)),
@@ -65,6 +73,33 @@ export default function ReservasAdministrativasPage() {
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [mensajeAccion, setMensajeAccion] = useState<string | null>(null);
   const [diasColapsados, setDiasColapsados] = useState<Set<string>>(new Set());
+  const [vista, setVista] = useState<'agenda' | 'lista'>('agenda');
+  const [fechaAgenda, setFechaAgenda] = useState(fechaHoy);
+  const [mostrarCanceladas, setMostrarCanceladas] = useState(false);
+
+  const cambiarFechaAgenda = (nuevaFecha: string) => {
+    setFechaAgenda(nuevaFecha);
+    setDesde(nuevaFecha);
+    setHasta(nuevaFecha);
+    setReservaSeleccionadaId(null);
+    setEditando(false);
+    setErrorAccion(null);
+    setFiltroAplicado((prev) => ({
+      ...prev,
+      desde: nuevaFecha,
+      hasta: nuevaFecha,
+    }));
+  };
+
+  const barberosVisiblesAgenda = useMemo(() => {
+    const operativos = filtrarBarberosConServiciosActivos(
+      barberosOrdenados,
+      listaServicios,
+    );
+    const base = operativos.length > 0 ? operativos : barberosOrdenados;
+    if (!filtroAplicado.barberoId) return base;
+    return base.filter((b) => b.id === filtroAplicado.barberoId);
+  }, [barberosOrdenados, listaServicios, filtroAplicado.barberoId]);
 
   const toggleDia = (fecha: string) => {
     setDiasColapsados((prev) => {
@@ -186,6 +221,7 @@ export default function ReservasAdministrativasPage() {
 
     setDesde(nuevaDesde);
     setHasta(nuevaHasta);
+    setFechaAgenda(nuevaDesde);
 
     const filtros: FiltroReservasAdministrativasDTO = {
       desde: nuevaDesde,
@@ -203,6 +239,7 @@ export default function ReservasAdministrativasPage() {
   const restablecerFiltros = () => {
     setDesde(fechaHoy);
     setHasta(fechaSemana);
+    setFechaAgenda(fechaHoy);
     setEstado('');
     setBarberoId('');
     setDiasColapsados(new Set());
@@ -218,7 +255,10 @@ export default function ReservasAdministrativasPage() {
   const aplicarFiltros = () => {
     if (filtroInvalido) return;
     const filtros: FiltroReservasAdministrativasDTO = {};
-    if (desde) filtros.desde = desde;
+    if (desde) {
+      filtros.desde = desde;
+      setFechaAgenda(desde);
+    }
     if (hasta) filtros.hasta = hasta;
     if (estado) filtros.estado = estado;
     if (barberoId) filtros.barberoId = Number(barberoId);
@@ -421,31 +461,70 @@ export default function ReservasAdministrativasPage() {
       />
 
       <div className="row g-4">
-        <section className="col-12 col-xl-7 col-xxl-8" aria-labelledby="admin-listado-titulo">
+        <section
+          className={vista === 'agenda' && reservaSeleccionadaId === null ? 'col-12' : 'col-12 col-xl-7 col-xxl-8'}
+          aria-labelledby="admin-listado-titulo"
+        >
           <div className="card card-surface border-0 shadow-sm">
             <div className="card-body p-3 p-lg-4">
-              <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <div>
                   <span className="text-eyebrow">RESULTADOS</span>
-                  <h2 id="admin-listado-titulo" className="h5 fw-bold mb-0">Citas encontradas</h2>
+                  <h2 id="admin-listado-titulo" className="h5 fw-bold mb-0">
+                    {vista === 'agenda' ? 'Agenda por barbero' : 'Citas encontradas'}
+                  </h2>
                 </div>
-                <Button type="button" size="sm" variant="outline-secondary" isLoading={listado.isFetching} onClick={() => void listado.refetch()} icon={<RotateCw size={15} />}>
-                  Actualizar
-                </Button>
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                  <div className="reservations-admin__view-switch" role="group" aria-label="Modo de visualización">
+                    <button
+                      type="button"
+                      className={`reservations-admin__view-btn ${vista === 'agenda' ? 'is-active' : ''}`}
+                      onClick={() => setVista('agenda')}
+                      aria-pressed={vista === 'agenda'}
+                    >
+                      <LayoutGrid size={14} aria-hidden="true" />
+                      <span>Agenda</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`reservations-admin__view-btn ${vista === 'lista' ? 'is-active' : ''}`}
+                      onClick={() => setVista('lista')}
+                      aria-pressed={vista === 'lista'}
+                    >
+                      <List size={14} aria-hidden="true" />
+                      <span>Lista</span>
+                    </button>
+                  </div>
+                  <Button type="button" size="sm" variant="outline-secondary" isLoading={listado.isFetching} onClick={() => void listado.refetch()} icon={<RotateCw size={15} />}>
+                    Actualizar
+                  </Button>
+                </div>
               </div>
 
               {listado.isError && <ErrorMessage message={mapApiError(listado.error)} />}
               {listado.isLoading && (
                 <output className="text-surface-muted d-block py-3">Cargando reservas...</output>
               )}
-              {listado.isSuccess && reservas.length === 0 && (
+              {vista === 'agenda' && !listado.isLoading && (
+                <AgendaBarberosGrid
+                  fechaSeleccionada={fechaAgenda}
+                  onCambiarFecha={cambiarFechaAgenda}
+                  barberos={barberosVisiblesAgenda}
+                  reservas={reservas}
+                  reservaSeleccionadaId={reservaSeleccionadaId}
+                  onSeleccionarReserva={seleccionarReserva}
+                  mostrarCanceladas={mostrarCanceladas}
+                  onToggleMostrarCanceladas={() => setMostrarCanceladas((prev) => !prev)}
+                />
+              )}
+              {vista === 'lista' && listado.isSuccess && reservas.length === 0 && (
                 <div className="text-center py-5">
                   <CalendarDays size={30} className="text-surface-muted mb-2" aria-hidden="true" />
                   <p className="fw-semibold mb-1">No encontramos reservas</p>
                   <p className="small text-surface-muted mb-0">Prueba con otro periodo o estado.</p>
                 </div>
               )}
-              {listado.isSuccess && reservas.length > 0 && (
+              {vista === 'lista' && listado.isSuccess && reservas.length > 0 && (
                 <div className="d-flex flex-column gap-3">
                   {diasAgrupados.map((dia) => (
                     <section key={dia.fecha} className="reservations-admin__day-group" aria-label={dia.tituloCompleto}>
@@ -515,25 +594,27 @@ export default function ReservasAdministrativasPage() {
           </div>
         </section>
 
-        <ReservaDetalleDrawer
-          reservaActiva={reservaActiva}
-          editando={editando}
-          setEditando={setEditando}
-          estadoFinal={estadoFinal}
-          mensajeAccion={mensajeAccion}
-          errorAccion={errorAccion}
-          completarPending={completarReserva.isPending}
-          marcarNoAsistidaPending={marcarNoAsistida.isPending}
-          cancelarPending={cancelarReserva.isPending}
-          modificarPending={modificarReserva.isPending}
-          onEjecutarAccion={ejecutarAccionEstado}
-          onGuardarCambio={(fecha, hora) => void guardarCambio(fecha, hora)}
-          onCancelarReserva={() => void cancelar()}
-          onCerrar={() => {
-            setReservaSeleccionadaId(null);
-            setEditando(false);
-          }}
-        />
+        {(vista === 'lista' || reservaSeleccionadaId !== null) && (
+          <ReservaDetalleDrawer
+            reservaActiva={reservaActiva}
+            editando={editando}
+            setEditando={setEditando}
+            estadoFinal={estadoFinal}
+            mensajeAccion={mensajeAccion}
+            errorAccion={errorAccion}
+            completarPending={completarReserva.isPending}
+            marcarNoAsistidaPending={marcarNoAsistida.isPending}
+            cancelarPending={cancelarReserva.isPending}
+            modificarPending={modificarReserva.isPending}
+            onEjecutarAccion={ejecutarAccionEstado}
+            onGuardarCambio={(fecha, hora) => void guardarCambio(fecha, hora)}
+            onCancelarReserva={() => void cancelar()}
+            onCerrar={() => {
+              setReservaSeleccionadaId(null);
+              setEditando(false);
+            }}
+          />
+        )}
       </div>
     </main>
   );

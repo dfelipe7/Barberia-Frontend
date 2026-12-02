@@ -13,6 +13,10 @@ import {
   crearAdministradorSchema,
   type CrearAdministradorFormValues,
 } from '../schemas/usuario.schema';
+import {
+  MAX_EMAIL,
+  MAX_NOMBRE_APELLIDO,
+} from '../../../shared/schemas/comunes.schema';
 
 export const CrearAdministradorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -98,6 +102,7 @@ export const CrearAdministradorPage: React.FC = () => {
               <input
                 id="nombre"
                 type="text"
+                maxLength={MAX_NOMBRE_APELLIDO}
                 className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
                 placeholder="Ej. Carlos"
                 {...register('nombre')}
@@ -114,6 +119,7 @@ export const CrearAdministradorPage: React.FC = () => {
               <input
                 id="apellido"
                 type="text"
+                maxLength={MAX_NOMBRE_APELLIDO}
                 className={`form-control ${errors.apellido ? 'is-invalid' : ''}`}
                 placeholder="Ej. Gómez"
                 {...register('apellido')}
@@ -130,6 +136,7 @@ export const CrearAdministradorPage: React.FC = () => {
               <input
                 id="email"
                 type="email"
+                maxLength={MAX_EMAIL}
                 className={`form-control ${errors.email ? 'is-invalid' : ''}`}
                 placeholder="carlos@barberia.com"
                 {...register('email')}
@@ -140,9 +147,12 @@ export const CrearAdministradorPage: React.FC = () => {
             </div>
 
             <div className="col-12">
-              <div className="alert alert-info d-flex align-items-center gap-2 py-2 px-3 rounded-3 small mb-0">
+              <div
+                className="alert alert-info d-flex align-items-center gap-2 py-2 px-3 rounded-3 small mb-0"
+                style={{ minWidth: 0, overflow: 'hidden' }}
+              >
                 <Info size={18} className="flex-shrink-0" />
-                <span>
+                <span className="text-break" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                   <strong>Autenticación con Google:</strong> El administrador no requiere contraseña. Podrá iniciar sesión directamente usando su cuenta de Google ({emailValue || 'correo ingresado'}).
                 </span>
               </div>

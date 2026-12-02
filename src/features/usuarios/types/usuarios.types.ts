@@ -54,5 +54,9 @@ export interface UsuarioDetalle {
   estado: EstadoEntidad;
   telefono?: string;
   porcentajeComision?: number;
+  fotoUrl?: string | null;
+  esSuperAdmin?: boolean;
+  estadoAdmin?: EstadoEntidad;
+  estadoBarbero?: EstadoEntidad;
   tipoPerfil: 'Administrador' | 'Barbero' | 'Administrador / Barbero';
 }

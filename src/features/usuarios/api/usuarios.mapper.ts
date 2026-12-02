@@ -66,6 +66,10 @@ export const usuariosMapper = {
     let tipoPerfil: UsuarioDetalle['tipoPerfil'] = 'Administrador';
     let telefono: string | undefined;
     let porcentajeComision: number | undefined;
+    let fotoUrl: string | null | undefined;
+    let esSuperAdmin: boolean | undefined;
+    let estadoAdmin: UsuarioDetalle['estadoAdmin'];
+    let estadoBarbero: UsuarioDetalle['estadoBarbero'];
 
     if ('rol' in entity) {
       // Usuario completo
@@ -76,14 +80,23 @@ export const usuariosMapper = {
       }
       telefono = entity.barbero?.telefono;
       porcentajeComision = entity.barbero?.porcentajeComision;
+      fotoUrl = entity.barbero?.fotoUrl ?? null;
+      esSuperAdmin = entity.administrador?.superadmin;
+      estadoAdmin = entity.administrador?.estado;
+      estadoBarbero = entity.barbero?.estado;
     } else if ('porcentajeComision' in entity) {
       // BarberoGestion
       tipoPerfil = entity.esAdministrador ? 'Administrador / Barbero' : 'Barbero';
       telefono = entity.telefono;
       porcentajeComision = entity.porcentajeComision;
+      fotoUrl = entity.fotoUrl ?? null;
+      estadoBarbero = entity.estado;
     } else {
       // AdministradorGestion
       tipoPerfil = entity.esBarbero ? 'Administrador / Barbero' : 'Administrador';
+      esSuperAdmin = entity.esSuperAdmin;
+      estadoAdmin = entity.estadoAdmin;
+      estadoBarbero = entity.estadoBarbero;
     }
 
     return {
@@ -94,6 +107,10 @@ export const usuariosMapper = {
       estado: entity.estado,
       telefono,
       porcentajeComision,
+      fotoUrl,
+      esSuperAdmin,
+      estadoAdmin,
+      estadoBarbero,
       tipoPerfil,
     };
   },
