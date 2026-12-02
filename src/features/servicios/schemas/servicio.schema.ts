@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import { MAX_NOMBRE_CATALOGO } from '../../../shared/schemas/comunes.schema';
 
 export const servicioSchema = z.object({
   nombre: z
     .string()
     .trim()
     .min(3, 'El nombre debe tener al menos 3 caracteres.')
-    .max(100, 'El nombre no puede superar los 100 caracteres.'),
+    .max(MAX_NOMBRE_CATALOGO, `El nombre no puede superar los ${MAX_NOMBRE_CATALOGO} caracteres.`),
   descripcion: z
     .string()
     .trim()

@@ -13,6 +13,11 @@ import {
   crearBarberoSchema,
   type CrearBarberoFormValues,
 } from '../schemas/barbero.schema';
+import {
+  MAX_EMAIL,
+  MAX_NOMBRE_APELLIDO,
+  MAX_TELEFONO,
+} from '../../../shared/schemas/comunes.schema';
 
 export const CrearBarberoPage: React.FC = () => {
   const navigate = useNavigate();
@@ -106,6 +111,7 @@ export const CrearBarberoPage: React.FC = () => {
               <input
                 id="nombre"
                 type="text"
+                maxLength={MAX_NOMBRE_APELLIDO}
                 className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
                 placeholder="Ej. Mateo"
                 {...register('nombre')}
@@ -122,6 +128,7 @@ export const CrearBarberoPage: React.FC = () => {
               <input
                 id="apellido"
                 type="text"
+                maxLength={MAX_NOMBRE_APELLIDO}
                 className={`form-control ${errors.apellido ? 'is-invalid' : ''}`}
                 placeholder="Ej. Morales"
                 {...register('apellido')}
@@ -138,6 +145,7 @@ export const CrearBarberoPage: React.FC = () => {
               <input
                 id="email"
                 type="email"
+                maxLength={MAX_EMAIL}
                 className={`form-control ${errors.email ? 'is-invalid' : ''}`}
                 placeholder="mateo@barberia.com"
                 {...register('email')}
@@ -154,6 +162,7 @@ export const CrearBarberoPage: React.FC = () => {
               <input
                 id="telefono"
                 type="tel"
+                maxLength={MAX_TELEFONO}
                 className={`form-control ${errors.telefono ? 'is-invalid' : ''}`}
                 placeholder="+57 300 123 4567"
                 {...register('telefono')}
@@ -164,9 +173,12 @@ export const CrearBarberoPage: React.FC = () => {
             </div>
 
             <div className="col-12 col-sm-6">
-              <div className="alert alert-info d-flex align-items-center gap-2 py-2 px-3 rounded-3 small mb-0 h-100">
+              <div
+                className="alert alert-info d-flex align-items-center gap-2 py-2 px-3 rounded-3 small mb-0 h-100"
+                style={{ minWidth: 0, overflow: 'hidden' }}
+              >
                 <Info size={18} className="flex-shrink-0" />
-                <span>
+                <span className="text-break" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                   <strong>Autenticación con Google:</strong> El barbero accederá con su cuenta de Google ({emailValue || 'correo registrado'}).
                 </span>
               </div>

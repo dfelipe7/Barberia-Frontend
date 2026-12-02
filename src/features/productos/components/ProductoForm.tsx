@@ -11,6 +11,7 @@ import {
   type ProductoFormValues,
   type ProductoFormInput,
 } from '../schemas/producto.schema';
+import { MAX_NOMBRE_CATALOGO } from '../../../shared/schemas/comunes.schema';
 import type { Producto } from '../types/productos.types';
 
 interface ProductoFormProps {
@@ -131,7 +132,7 @@ export const ProductoForm: React.FC<ProductoFormProps> = ({
               type="text"
               className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
               placeholder="Ej. Cera Fijadora Mate"
-              maxLength={100}
+              maxLength={MAX_NOMBRE_CATALOGO}
               disabled={isSubmitting}
               {...register('nombre')}
             />

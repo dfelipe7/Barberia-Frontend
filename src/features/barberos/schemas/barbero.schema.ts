@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import {
+  apellidoPersonaSchema,
   emailSchema,
+  nombrePersonaSchema,
   porcentajeComisionSchema,
   telefonoSchema,
 } from '../../../shared/schemas/comunes.schema';
 
 export const crearBarberoSchema = z.object({
-  nombre: z.string().trim().min(2, 'El nombre es obligatorio.'),
-  apellido: z.string().trim().min(2, 'El apellido es obligatorio.'),
+  nombre: nombrePersonaSchema,
+  apellido: apellidoPersonaSchema,
   email: emailSchema,
   telefono: telefonoSchema,
   porcentajeComision: porcentajeComisionSchema,
