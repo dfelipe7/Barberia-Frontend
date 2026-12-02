@@ -509,7 +509,7 @@ export default function CrearReservaAdministrativaPage() {
   });
   const barberoSeleccionado = (consultaBarberos.data ?? []).find((barbero) => barbero.id === barberoId);
   const filtro = servicioSeleccionado && barberoSeleccionado && fecha
-    ? { servicioId: servicioSeleccionado.id, barberoId: barberoSeleccionado.id, fecha }
+    ? { servicioId: servicioSeleccionado.id, barberoId: barberoSeleccionado.id, fecha, incluirEnCurso: true }
     : undefined;
   const disponibilidad = useDisponibilidadReserva(filtro);
   const horasDisponibles = useMemo(

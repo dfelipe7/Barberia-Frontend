@@ -22,6 +22,7 @@ export interface StepBarberosProps {
   };
   readonly barberosDelServicio: readonly BarberoDisponibleReservaDTO[];
   readonly barberoId: number | null;
+  readonly miBarberoId?: number | null;
   readonly onSelectBarbero: (barbero: BarberoDisponibleReservaDTO) => void;
 }
 
@@ -33,6 +34,7 @@ export default function StepBarberos({
   consultaBarberosServicio,
   barberosDelServicio,
   barberoId,
+  miBarberoId = null,
   onSelectBarbero,
 }: Readonly<StepBarberosProps>) {
   if (isLoading || !servicioSeleccionado) {
@@ -97,17 +99,27 @@ export default function StepBarberos({
       {barberosDelServicio.length > 0 && (
         <div className="row g-3">
           {barberosDelServicio.map((barbero) => {
-            const seleccionado = barbero.id === barberoId;
+            const esMiPerfil = miBarberoId != null && barbero.id === miBarberoId;
+            const seleccionado = !esMiPerfil && barbero.id === barberoId;
             const foto = obtenerUrlFoto(barbero.fotoUrl);
             return (
               <div className="col-12 col-sm-6 col-lg-4" key={barbero.id}>
                 <button
                   type="button"
+                  disabled={esMiPerfil}
+                  aria-disabled={esMiPerfil}
+                  title={
+                    esMiPerfil
+                      ? 'No puedes agendarte una cita contigo mismo'
+                      : undefined
+                  }
                   className={'booking-card booking-barber-card card card-surface w-100 h-100 text-center p-4 ' + (
                     seleccionado ? 'booking-card--selected' : ''
-                  )}
+                  ) + (esMiPerfil ? ' opacity-75' : '')}
                   aria-pressed={seleccionado}
-                  onClick={() => onSelectBarbero(barbero)}
+                  onClick={() => {
+                    if (!esMiPerfil) onSelectBarbero(barbero);
+                  }}
                 >
                   {seleccionado && (
                     <span className="booking-card__check-indicator" aria-hidden="true">
@@ -137,17 +149,23 @@ export default function StepBarberos({
                     {barbero.nombre} {barbero.apellido}
                   </span>
                   <span className="booking-barber-role small text-surface-muted d-block mb-3">
-                    Master Barber · Profesional
+                    {esMiPerfil ? 'Tu perfil de barbero' : 'Master Barber · Profesional'}
                   </span>
                   <div className="mt-auto">
                     <span
                       className={`badge rounded-pill booking-barber-status-badge ${
-                        seleccionado
-                          ? 'booking-barber-status-badge--selected'
-                          : 'booking-barber-status-badge--available'
+                        esMiPerfil
+                          ? 'bg-secondary-subtle text-secondary-emphasis border'
+                          : seleccionado
+                            ? 'booking-barber-status-badge--selected'
+                            : 'booking-barber-status-badge--available'
                       }`}
                     >
-                      {seleccionado ? 'Seleccionado' : 'Disponible'}
+                      {esMiPerfil
+                        ? 'No auto-reserva'
+                        : seleccionado
+                          ? 'Seleccionado'
+                          : 'Disponible'}
                     </span>
                   </div>
                 </button>

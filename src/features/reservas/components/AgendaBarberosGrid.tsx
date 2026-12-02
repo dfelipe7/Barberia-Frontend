@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import {
+  Ban,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock,
   Eye,
   EyeOff,
+  Scissors,
   UserRound,
 } from 'lucide-react';
 import apiClient from '../../../shared/lib/http/axios';
@@ -17,7 +19,90 @@ import type {
   ReservaAdministrativaDTO,
 } from '../api/reservas.dto';
 import { UserAvatar } from '../../../shared/ui/atoms/UserAvatar';
+import { reservasKeys } from '../api/reservas.keys';
 import { ESTADOS_RESERVA_LABELS, fechaLegible, hoyISO } from '../lib/reservaFechas';
+
+interface LayoutBloqueCita {
+  topPx: number;
+  heightPx: number;
+  leftCss: string;
+  widthCss: string;
+  esCorta: boolean;
+}
+
+function asignarColumnasCluster(
+  cluster: { reserva: ReservaAdministrativaDTO; inicioMin: number; finMin: number }[],
+  horaInicio: number,
+  resultado: Map<number, LayoutBloqueCita>,
+) {
+  const finPorColumna: number[] = [];
+  const asignaciones: { item: (typeof cluster)[number]; colIndex: number }[] = [];
+
+  for (const item of cluster) {
+    let colIndex = finPorColumna.findIndex((fin) => fin <= item.inicioMin);
+    if (colIndex === -1) {
+      colIndex = finPorColumna.length;
+      finPorColumna.push(item.finMin);
+    } else {
+      finPorColumna[colIndex] = item.finMin;
+    }
+    asignaciones.push({ item, colIndex });
+  }
+
+  const totalCols = Math.max(finPorColumna.length, 1);
+  for (const { item, colIndex } of asignaciones) {
+    const duracion = Math.max(item.finMin - item.inicioMin, 25);
+    const topPx = (item.inicioMin - horaInicio * 60) * PX_POR_MINUTO + 2;
+    const heightPx = Math.max(duracion * PX_POR_MINUTO - 4, 36);
+    const leftPct = (colIndex / totalCols) * 100;
+    const widthPct = 100 / totalCols;
+
+    resultado.set(item.reserva.id, {
+      topPx,
+      heightPx,
+      leftCss: `calc(${leftPct}% + 4px)`,
+      widthCss: `calc(${widthPct}% - 8px)`,
+      esCorta: heightPx < 60,
+    });
+  }
+}
+
+function calcularLayoutCitas(
+  citas: readonly ReservaAdministrativaDTO[],
+  horaInicio: number,
+): Map<number, LayoutBloqueCita> {
+  const resultado = new Map<number, LayoutBloqueCita>();
+  if (citas.length === 0) return resultado;
+
+  const ordenadas = citas
+    .map((reserva) => {
+      const inicioMin = aMinutos(reserva.hora);
+      const finRaw = reserva.horaFin
+        ? aMinutos(reserva.horaFin)
+        : inicioMin + (reserva.servicio.duracionMinutos || 45);
+      return { reserva, inicioMin, finMin: Math.max(finRaw, inicioMin + 25) };
+    })
+    .sort((a, b) => a.inicioMin - b.inicioMin || a.finMin - b.finMin);
+
+  let cluster: typeof ordenadas = [];
+  let clusterMaxFin = -1;
+
+  for (const item of ordenadas) {
+    if (cluster.length === 0 || item.inicioMin < clusterMaxFin) {
+      cluster.push(item);
+      clusterMaxFin = Math.max(clusterMaxFin, item.finMin);
+    } else {
+      asignarColumnasCluster(cluster, horaInicio, resultado);
+      cluster = [item];
+      clusterMaxFin = item.finMin;
+    }
+  }
+  if (cluster.length > 0) {
+    asignarColumnasCluster(cluster, horaInicio, resultado);
+  }
+
+  return resultado;
+}
 
 interface AgendaBarberosGridProps {
   readonly fechaSeleccionada: string;
@@ -62,17 +147,18 @@ export default function AgendaBarberosGrid({
   const hoy = useMemo(() => hoyISO(), []);
 
   const reservasDelDia = useMemo(() => {
-    return reservas.filter((r) => {
-      if (r.fecha !== fechaSeleccionada) return false;
-      if (!mostrarCanceladas && r.estado === 'CANCELLED') return false;
-      return true;
-    });
-  }, [reservas, fechaSeleccionada, mostrarCanceladas]);
+    return reservas.filter(
+      (r) => r.fecha === fechaSeleccionada && r.estado !== 'CANCELLED',
+    );
+  }, [reservas, fechaSeleccionada]);
 
-  const canceladasOcultasCount = useMemo(() => {
-    if (mostrarCanceladas) return 0;
-    return reservas.filter((r) => r.fecha === fechaSeleccionada && r.estado === 'CANCELLED').length;
-  }, [reservas, fechaSeleccionada, mostrarCanceladas]);
+  const canceladasDelDia = useMemo(() => {
+    return reservas
+      .filter((r) => r.fecha === fechaSeleccionada && r.estado === 'CANCELLED')
+      .sort((a, b) => a.hora.localeCompare(b.hora));
+  }, [reservas, fechaSeleccionada]);
+
+  const canceladasCount = canceladasDelDia.length;
 
   const { horaInicio, horaFin, horas } = useMemo(() => {
     let minH = HORA_INICIO_DEFAULT;
@@ -128,7 +214,7 @@ export default function AgendaBarberosGrid({
   // Consultar disponibilidad real del día para distinguir si un barbero descansa o tiene franjas libres
   const consultasDisponibilidad = useQueries({
     queries: columnasBarberos.map((barbero) => ({
-      queryKey: ['agenda-disponibilidad-barbero', barbero.id, fechaSeleccionada],
+      queryKey: [...reservasKeys.all, 'agenda-disponibilidad-barbero', barbero.id, fechaSeleccionada],
       queryFn: async (): Promise<DisponibilidadReservaDTO> => {
         const res = await apiClient.get<DisponibilidadReservaDTO>(
           `/usuarios/barberos/${barbero.id}/disponibilidad`,
@@ -175,9 +261,10 @@ export default function AgendaBarberosGrid({
 
   let textoBotonCanceladas = 'Ver canceladas';
   if (mostrarCanceladas) {
-    textoBotonCanceladas = 'Ocultar canceladas';
-  } else if (canceladasOcultasCount > 0) {
-    textoBotonCanceladas = `Ver canceladas (${canceladasOcultasCount})`;
+    textoBotonCanceladas =
+      canceladasCount > 0 ? `Ocultar canceladas (${canceladasCount})` : 'Ocultar canceladas';
+  } else if (canceladasCount > 0) {
+    textoBotonCanceladas = `Ver canceladas (${canceladasCount})`;
   }
 
   return (
@@ -340,53 +427,105 @@ export default function AgendaBarberosGrid({
                   )}
 
                   {/* Bloques de citas */}
-                  {citasBarbero.map((reserva) => {
-                    const inicioMin = aMinutos(reserva.hora);
-                    const finMin = reserva.horaFin
-                      ? aMinutos(reserva.horaFin)
-                      : inicioMin + (reserva.servicio.duracionMinutos || 45);
-                    const duracion = Math.max(finMin - inicioMin, 25);
+                  {(() => {
+                    const layoutPorCita = calcularLayoutCitas(citasBarbero, horaInicio);
+                    return citasBarbero.map((reserva) => {
+                      const layout = layoutPorCita.get(reserva.id);
+                      if (!layout) return null;
+                      const esSeleccionada = reservaSeleccionadaId === reserva.id;
 
-                    const topPx = (inicioMin - horaInicio * 60) * PX_POR_MINUTO + 2;
-                    const heightPx = Math.max(duracion * PX_POR_MINUTO - 4, 36);
-                    const esSeleccionada = reservaSeleccionadaId === reserva.id;
-                    const esCorta = heightPx < 60;
-
-                    return (
-                      <button
-                        key={reserva.id}
-                        type="button"
-                        onClick={() => onSeleccionarReserva(reserva.id)}
-                        className={`agenda-grid__block ${estadoClase(reserva.estado)} ${esSeleccionada ? 'is-selected' : ''} ${esCorta ? 'is-compact' : ''}`}
-                        style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                        aria-pressed={esSeleccionada}
-                        title={`${reserva.cliente.nombre} ${reserva.cliente.apellido ?? ''} · ${reserva.servicio.nombre} (${reserva.hora.slice(0, 5)} - ${reserva.horaFin?.slice(0, 5) ?? ''})`}
-                      >
-                        <div className="agenda-grid__block-header">
-                          <span className="agenda-grid__block-client text-truncate">
-                            <UserRound size={11} className="me-1 flex-shrink-0" aria-hidden="true" />
-                            {reserva.cliente.nombre} {reserva.cliente.apellido ?? ''}
-                          </span>
-                          <span className="agenda-grid__block-badge">
-                            {ESTADOS_RESERVA_LABELS[reserva.estado]}
-                          </span>
-                        </div>
-                        <div className="agenda-grid__block-service text-truncate">
-                          {reserva.servicio.nombre}
-                        </div>
-                        {!esCorta && (
-                          <div className="agenda-grid__block-time">
-                            {reserva.hora.slice(0, 5)} – {reserva.horaFin ? reserva.horaFin.slice(0, 5) : '—'}
+                      return (
+                        <button
+                          key={reserva.id}
+                          type="button"
+                          onClick={() => onSeleccionarReserva(reserva.id)}
+                          className={`agenda-grid__block ${estadoClase(reserva.estado)} ${esSeleccionada ? 'is-selected' : ''} ${layout.esCorta ? 'is-compact' : ''}`}
+                          style={{
+                            top: `${layout.topPx}px`,
+                            height: `${layout.heightPx}px`,
+                            left: layout.leftCss,
+                            width: layout.widthCss,
+                          }}
+                          aria-pressed={esSeleccionada}
+                          title={`${reserva.cliente.nombre} ${reserva.cliente.apellido ?? ''} · ${reserva.servicio.nombre} (${reserva.hora.slice(0, 5)} - ${reserva.horaFin?.slice(0, 5) ?? ''})`}
+                        >
+                          <div className="agenda-grid__block-header">
+                            <span className="agenda-grid__block-client text-truncate">
+                              <UserRound size={11} className="me-1 flex-shrink-0" aria-hidden="true" />
+                              {reserva.cliente.nombre} {reserva.cliente.apellido ?? ''}
+                            </span>
+                            <span className="agenda-grid__block-badge">
+                              {ESTADOS_RESERVA_LABELS[reserva.estado]}
+                            </span>
                           </div>
-                        )}
-                      </button>
-                    );
-                  })}
+                          <div className="agenda-grid__block-service text-truncate">
+                            {reserva.servicio.nombre}
+                          </div>
+                          {!layout.esCorta && (
+                            <div className="agenda-grid__block-time">
+                              {reserva.hora.slice(0, 5)} – {reserva.horaFin ? reserva.horaFin.slice(0, 5) : '—'}
+                            </div>
+                          )}
+                        </button>
+                      );
+                    });
+                  })()}
                 </div>
               );
             })}
           </div>
         </div>
+      )}
+
+      {mostrarCanceladas && (
+        <section
+          className="agenda-grid__cancelled-panel"
+          aria-label="Citas canceladas del día"
+        >
+          <div className="agenda-grid__cancelled-header">
+            <span className="agenda-grid__cancelled-title">
+              <Ban size={15} aria-hidden="true" />
+              <span>Citas canceladas del día ({canceladasCount})</span>
+            </span>
+          </div>
+
+          {canceladasCount === 0 ? (
+            <p className="agenda-grid__cancelled-empty mb-0">
+              No hay citas canceladas en esta fecha.
+            </p>
+          ) : (
+            <div className="agenda-grid__cancelled-list">
+              {canceladasDelDia.map((reserva) => {
+                const esSeleccionada = reservaSeleccionadaId === reserva.id;
+                const horaFinTxt = reserva.horaFin ? reserva.horaFin.slice(0, 5) : '—';
+                return (
+                  <button
+                    key={reserva.id}
+                    type="button"
+                    onClick={() => onSeleccionarReserva(reserva.id)}
+                    className={`agenda-grid__cancelled-card ${esSeleccionada ? 'is-selected' : ''}`}
+                    aria-pressed={esSeleccionada}
+                  >
+                    <div className="agenda-grid__cancelled-time">
+                      {reserva.hora.slice(0, 5)} – {horaFinTxt}
+                    </div>
+                    <div className="agenda-grid__cancelled-main">
+                      <strong className="text-truncate">
+                        {reserva.cliente.nombre} {reserva.cliente.apellido ?? ''}
+                      </strong>
+                      <span className="agenda-grid__cancelled-meta text-truncate">
+                        {reserva.servicio.nombre} ·{' '}
+                        <Scissors size={11} className="me-1" aria-hidden="true" />
+                        {reserva.barbero.nombre} {reserva.barbero.apellido}
+                      </span>
+                    </div>
+                    <span className="agenda-grid__cancelled-badge">Cancelada</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

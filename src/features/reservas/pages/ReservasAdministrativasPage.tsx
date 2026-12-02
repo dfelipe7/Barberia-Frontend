@@ -363,6 +363,15 @@ export default function ReservasAdministrativasPage() {
     };
   }, [reservaSeleccionadaId]);
 
+  useEffect(() => {
+    if (!errorAccion && !mensajeAccion) return;
+    const timer = window.setTimeout(() => {
+      setErrorAccion(null);
+      setMensajeAccion(null);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [errorAccion, mensajeAccion]);
+
   const seleccionarReserva = (id: number) => {
     setReservaSeleccionadaId((actual) => (actual === id ? null : id));
     setEditando(false);

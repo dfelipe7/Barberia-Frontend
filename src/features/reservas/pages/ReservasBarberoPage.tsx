@@ -7,6 +7,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  LayoutGrid,
+  List,
   Phone,
   RotateCw,
   Scissors,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAgendaBarbero, useCompletarReserva, useMarcarReservaNoAsistida } from '../api/reservas.facade';
 import type { CitaAgendaBarberoDTO, EstadoReservaDTO } from '../api/reservas.dto';
+import AgendaSemanalBarberoGrid from '../components/AgendaSemanalBarberoGrid';
 import Button from '../../../shared/ui/Button';
 import BackLink from '../../../shared/ui/BackLink';
 import { useConfirm } from '../../../shared/contexts/ConfirmContext';
@@ -247,6 +250,8 @@ export default function ReservasBarberoPage() {
   const confirm = useConfirm();
   const { showToast } = useToastContext();
   const [semana, setSemana] = useState(() => inicioDeSemana(new Date()));
+  const [vista, setVista] = useState<'semana' | 'lista'>('semana');
+  const [mostrarCanceladas, setMostrarCanceladas] = useState(false);
   const [reservaSeleccionadaId, setReservaSeleccionadaId] = useState<number | null>(null);
   const desde = aFechaLocal(semana);
   const hasta = aFechaLocal(desplazarDias(semana, 6));
@@ -264,6 +269,8 @@ export default function ReservasBarberoPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setReservaSeleccionadaId(null);
+        setErrorAccion(null);
+        setMensajeAccion(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -280,6 +287,15 @@ export default function ReservasBarberoPage() {
     };
   }, [reservaSeleccionadaId]);
 
+  useEffect(() => {
+    if (!errorAccion && !mensajeAccion) return;
+    const timer = window.setTimeout(() => {
+      setErrorAccion(null);
+      setMensajeAccion(null);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [errorAccion, mensajeAccion]);
+
   const dias = useMemo(() => Array.from({ length: 7 }, (_, indice) => {
     const fecha = aFechaLocal(desplazarDias(semana, indice));
     return {
@@ -294,14 +310,26 @@ export default function ReservasBarberoPage() {
   ).length;
   const minutosAgendados = reservas.reduce((total, reserva) => total + reserva.servicio.duracionMinutos, 0);
 
+  const cerrarDetalle = () => {
+    setReservaSeleccionadaId(null);
+    setErrorAccion(null);
+    setMensajeAccion(null);
+  };
+
+  const seleccionarReserva = (id: number) => {
+    setReservaSeleccionadaId((actual) => (actual === id ? null : id));
+    setErrorAccion(null);
+    setMensajeAccion(null);
+  };
+
   const cambiarSemana = (cantidad: number) => {
     setSemana((actual) => desplazarDias(actual, cantidad * 7));
-    setReservaSeleccionadaId(null);
+    cerrarDetalle();
   };
 
   const irAEstaSemana = () => {
     setSemana(inicioDeSemana(new Date()));
-    setReservaSeleccionadaId(null);
+    cerrarDetalle();
   };
 
   const ejecutarAccionReserva = async (accion: 'completar' | 'no-asistio') => {
@@ -407,6 +435,26 @@ export default function ReservasBarberoPage() {
             </div>
           </div>
           <div className="barber-agenda__week-actions">
+            <fieldset className="reservations-admin__view-switch border-0 m-0 me-1" aria-label="Modo de visualización">
+              <button
+                type="button"
+                className={`reservations-admin__view-btn ${vista === 'semana' ? 'is-active' : ''}`}
+                onClick={() => setVista('semana')}
+                aria-pressed={vista === 'semana'}
+              >
+                <LayoutGrid size={14} aria-hidden="true" />
+                <span>Semana</span>
+              </button>
+              <button
+                type="button"
+                className={`reservations-admin__view-btn ${vista === 'lista' ? 'is-active' : ''}`}
+                onClick={() => setVista('lista')}
+                aria-pressed={vista === 'lista'}
+              >
+                <List size={14} aria-hidden="true" />
+                <span>Lista</span>
+              </button>
+            </fieldset>
             <Button type="button" size="sm" variant="outline-secondary" aria-label="Semana anterior" onClick={() => cambiarSemana(-1)} icon={<ChevronLeft size={16} />} />
             <Button type="button" size="sm" variant="outline-secondary" onClick={irAEstaSemana}>Esta semana</Button>
             <Button type="button" size="sm" variant="outline-secondary" aria-label="Semana siguiente" onClick={() => cambiarSemana(1)} icon={<ChevronRight size={16} />} />
@@ -438,60 +486,74 @@ export default function ReservasBarberoPage() {
           </section>
         )}
         {!consulta.isLoading && !consulta.isError && reservas.length > 0 && (
-          <div className="barber-agenda__content">
+          <div className={`barber-agenda__content ${vista === 'semana' && !reservaSeleccionada ? 'barber-agenda__content--expanded' : ''}`}>
             <section className="barber-agenda__days" aria-label="Citas de la semana">
-              <div className="barber-agenda__section-heading">
-                <div><span className="barber-agenda__eyebrow">PLANIFICACIÓN</span><h2>Agenda de la semana</h2></div>
-                <span>{reservas.length} {reservas.length === 1 ? 'cita' : 'citas'}</span>
-              </div>
-              {dias.map((dia) => (
-                <section key={dia.fecha} className={`barber-agenda__day${dia.reservas.length ? ' has-appointments' : ''}`} aria-label={dia.titulo}>
-                  <div className="barber-agenda__day-heading">
-                    <div className="barber-agenda__day-date">
-                      <span>{formatearFecha(dia.fecha, { weekday: 'short' })}</span>
-                      <strong>{formatearFecha(dia.fecha, { day: '2-digit' })}</strong>
-                    </div>
-                    <div className="barber-agenda__day-name">
-                      <h3 className="text-capitalize">{dia.titulo}</h3>
-                      <span>{textoConteoReservasDia(dia.reservas.length)}</span>
-                    </div>
+              {vista === 'semana' ? (
+                <AgendaSemanalBarberoGrid
+                  dias={dias}
+                  reservaSeleccionadaId={reservaSeleccionadaId}
+                  onSeleccionarReserva={seleccionarReserva}
+                  mostrarCanceladas={mostrarCanceladas}
+                  onToggleMostrarCanceladas={() => setMostrarCanceladas((prev) => !prev)}
+                />
+              ) : (
+                <>
+                  <div className="barber-agenda__section-heading">
+                    <div><span className="barber-agenda__eyebrow">PLANIFICACIÓN</span><h2>Agenda de la semana</h2></div>
+                    <span>{reservas.length} {reservas.length === 1 ? 'cita' : 'citas'}</span>
                   </div>
-                  <div className="barber-agenda__day-list">
-                    {dia.reservas.length === 0 ? (
-                      <p className="barber-agenda__day-empty">Sin citas programadas</p>
-                    ) : dia.reservas.map((reserva) => (
-                      <TarjetaCita
-                        key={reserva.id}
-                        reserva={reserva}
-                        seleccionada={reservaSeleccionadaId === reserva.id}
-                        onSeleccionar={() => setReservaSeleccionadaId((actual) => actual === reserva.id ? null : reserva.id)}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ))}
+                  {dias.map((dia) => (
+                    <section key={dia.fecha} className={`barber-agenda__day${dia.reservas.length ? ' has-appointments' : ''}`} aria-label={dia.titulo}>
+                      <div className="barber-agenda__day-heading">
+                        <div className="barber-agenda__day-date">
+                          <span>{formatearFecha(dia.fecha, { weekday: 'short' })}</span>
+                          <strong>{formatearFecha(dia.fecha, { day: '2-digit' })}</strong>
+                        </div>
+                        <div className="barber-agenda__day-name">
+                          <h3 className="text-capitalize">{dia.titulo}</h3>
+                          <span>{textoConteoReservasDia(dia.reservas.length)}</span>
+                        </div>
+                      </div>
+                      <div className="barber-agenda__day-list">
+                        {dia.reservas.length === 0 ? (
+                          <p className="barber-agenda__day-empty">Sin citas programadas</p>
+                        ) : dia.reservas.map((reserva) => (
+                          <TarjetaCita
+                            key={reserva.id}
+                            reserva={reserva}
+                            seleccionada={reservaSeleccionadaId === reserva.id}
+                            onSeleccionar={() => seleccionarReserva(reserva.id)}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </>
+              )}
             </section>
 
-            <aside className="barber-agenda__details" aria-label="Detalle de la cita seleccionada">
-              <div className="barber-agenda__details-sticky">
-                {reservaSeleccionada ? (
-                  <PanelContenidoDetalle
-                    reserva={reservaSeleccionada}
-                    errorAccion={errorAccion}
-                    mensajeAccion={mensajeAccion}
-                    completarReservaPending={completarReserva.isPending}
-                    marcarNoAsistidaPending={marcarNoAsistida.isPending}
-                    onEjecutarAccion={(accion) => void ejecutarAccionReserva(accion)}
-                  />
-                ) : (
-                  <div className="barber-agenda__detail-placeholder card-surface">
-                    <span><Scissors size={22} aria-hidden="true" /></span>
-                    <h2>Detalles de la cita</h2>
-                    <p>Selecciona una cita para consultar la información completa del servicio y del cliente.</p>
-                  </div>
-                )}
-              </div>
-            </aside>
+            {(vista === 'lista' || reservaSeleccionada) && (
+              <aside className="barber-agenda__details" aria-label="Detalle de la cita seleccionada">
+                <div className="barber-agenda__details-sticky">
+                  {reservaSeleccionada ? (
+                    <PanelContenidoDetalle
+                      reserva={reservaSeleccionada}
+                      errorAccion={errorAccion}
+                      mensajeAccion={mensajeAccion}
+                      completarReservaPending={completarReserva.isPending}
+                      marcarNoAsistidaPending={marcarNoAsistida.isPending}
+                      onEjecutarAccion={(accion) => void ejecutarAccionReserva(accion)}
+                    />
+                  ) : (
+                    <div className="barber-agenda__detail-placeholder card-surface">
+                      <span><Scissors size={22} aria-hidden="true" /></span>
+                      <h2>Detalles de la cita</h2>
+                      <p>Selecciona una cita para consultar la información completa del servicio y del cliente.</p>
+                    </div>
+                  )}
+                </div>
+              </aside>
+            )}
           </div>
         )}
 
@@ -506,7 +568,7 @@ export default function ReservasBarberoPage() {
               type="button"
               className="border-0 bg-transparent"
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', cursor: 'default' }}
-              onClick={() => setReservaSeleccionadaId(null)}
+              onClick={cerrarDetalle}
               aria-label="Cerrar modal al hacer clic afuera"
             />
             <div
@@ -518,7 +580,7 @@ export default function ReservasBarberoPage() {
                 <button
                   type="button"
                   className="barber-agenda__mobile-sheet-close"
-                  onClick={() => setReservaSeleccionadaId(null)}
+                  onClick={cerrarDetalle}
                   aria-label="Cerrar detalle"
                 >
                   <X size={20} />

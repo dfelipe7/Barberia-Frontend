@@ -13,6 +13,7 @@ import {
   useModificarReservaInvitado,
   useCancelarReservaInvitado,
   usePerfilCliente,
+  useMiBarberoPropioId,
   useCancelarMiReserva,
 } from '../api/reservas.facade';
 import type {
@@ -504,6 +505,7 @@ export const ReservaClientePage = () => {
     () => clientesService.obtenerSesion(slugActivo),
   );
   const { data: perfilCliente } = usePerfilCliente(Boolean(clienteSesion));
+  const miBarberoId = useMiBarberoPropioId();
   const cancelarMiReserva = useCancelarMiReserva();
 
   useEffect(() => {
@@ -1251,6 +1253,7 @@ export const ReservaClientePage = () => {
           consultaBarberosServicio={consultaBarberosServicio}
           barberosDelServicio={barberosDelServicio}
           barberoId={barberoId}
+          miBarberoId={miBarberoId}
           onSelectBarbero={seleccionarBarbero}
         />
       )}
