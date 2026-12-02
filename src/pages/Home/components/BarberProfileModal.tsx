@@ -39,6 +39,23 @@ function formatearPrecio(valor: number | string): string {
   }).format(num);
 }
 
+function obtenerTextoDisponibilidad(
+  cargando: boolean,
+  totalSlots: number,
+  proximoTurno: string | null,
+  compacto = false,
+): string {
+  if (cargando) {
+    return compacto ? 'Consultando turnos...' : 'Consultando horarios...';
+  }
+  if (totalSlots > 0 && proximoTurno) {
+    return compacto
+      ? `Disponible hoy · ${proximoTurno}`
+      : `Próximo turno: ${proximoTurno} (${totalSlots} disponibles)`;
+  }
+  return compacto ? 'Sin cupos hoy' : 'Sin turnos disponibles hoy';
+}
+
 interface TabServiciosBarberoProps {
   cargando: boolean;
   error: unknown;
@@ -210,11 +227,7 @@ const TabPerfilBarbero: React.FC<TabPerfilBarberoProps> = ({
         <div className="barber-modal-info-texts">
           <span className="barber-modal-info-label">Disponibilidad hoy</span>
           <span className="barber-modal-info-value">
-            {cargandoDisp
-              ? 'Consultando horarios...'
-              : totalSlotsHoy > 0 && proximoTurno
-                ? `Próximo turno: ${proximoTurno} (${totalSlotsHoy} disponibles)`
-                : 'Sin turnos disponibles hoy'}
+            {obtenerTextoDisponibilidad(cargandoDisp, totalSlotsHoy, proximoTurno)}
           </span>
         </div>
       </div>
@@ -246,8 +259,8 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
   const fechaHoy = useMemo(() => hoyISO(), []);
 
   const activeTab: TabType =
-    barbero && tabState?.barberoId === barbero.id ? tabState.tab : 'perfil';
-  const copiado = Boolean(barbero && copiadoId === barbero.id);
+    (tabState?.barberoId === barbero?.id ? tabState?.tab : undefined) ?? 'perfil';
+  const copiado = copiadoId !== null && copiadoId === barbero?.id;
   const setActiveTab = (tab: TabType) => {
     if (barbero) {
       setTabState({ barberoId: barbero.id, tab });
@@ -255,19 +268,20 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
   };
 
   // Servicios reales asignados al barbero
+  const barberoIdActivo = isOpen && barbero ? barbero.id : null;
   const {
     data: servicios = [],
     isLoading: cargandoServicios,
     error: errorServicios,
-  } = useServiciosPorBarbero(isOpen && barbero ? barbero.id : null);
+  } = useServiciosPorBarbero(barberoIdActivo);
 
   // Disponibilidad real de hoy para el barbero (usando su primer servicio activo)
   const primerServicioId = servicios[0]?.id;
-  const { data: disponibilidadHoy, isLoading: cargandoDisp } = useDisponibilidadReserva(
-    isOpen && barbero && primerServicioId
-      ? { barberoId: barbero.id, fecha: fechaHoy, servicioId: primerServicioId }
-      : undefined,
-  );
+  const filtroDisp =
+    barberoIdActivo && primerServicioId
+      ? { barberoId: barberoIdActivo, fecha: fechaHoy, servicioId: primerServicioId }
+      : undefined;
+  const { data: disponibilidadHoy, isLoading: cargandoDisp } = useDisponibilidadReserva(filtroDisp);
 
   const precioMinimo = useMemo(() => {
     if (servicios.length === 0) return null;
@@ -367,11 +381,7 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
           <span className="barber-modal-badge-item barber-modal-badge-rating">
             <Clock size={14} />
             <span>
-              {cargandoDisp
-                ? 'Consultando turnos...'
-                : totalSlotsHoy > 0 && proximoTurno
-                  ? `Disponible hoy · ${proximoTurno}`
-                  : 'Sin cupos hoy'}
+              {obtenerTextoDisponibilidad(cargandoDisp, totalSlotsHoy, proximoTurno, true)}
             </span>
           </span>
         </div>

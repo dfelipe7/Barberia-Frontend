@@ -149,7 +149,7 @@ export default function AgendaBarberosGrid({
 
     columnasBarberos.forEach((barbero, idx) => {
       const query = consultasDisponibilidad[idx];
-      if (!query || !query.isSuccess) {
+      if (!query?.isSuccess) {
         mapa.set(barbero.id, { cargado: false, horasLibres: new Set(), totalSlots: 0 });
         return;
       }
@@ -172,6 +172,13 @@ export default function AgendaBarberosGrid({
   const alturaTotalPx = (horaFin - horaInicio) * 60 * PX_POR_MINUTO;
 
   const estadoClase = (estado: EstadoReservaDTO) => `agenda-grid__block--${estado.toLowerCase()}`;
+
+  let textoBotonCanceladas = 'Ver canceladas';
+  if (mostrarCanceladas) {
+    textoBotonCanceladas = 'Ocultar canceladas';
+  } else if (canceladasOcultasCount > 0) {
+    textoBotonCanceladas = `Ver canceladas (${canceladasOcultasCount})`;
+  }
 
   return (
     <div className="agenda-grid">
@@ -221,13 +228,7 @@ export default function AgendaBarberosGrid({
           title={mostrarCanceladas ? 'Ocultar citas canceladas' : 'Mostrar citas canceladas'}
         >
           {mostrarCanceladas ? <EyeOff size={14} /> : <Eye size={14} />}
-          <span>
-            {mostrarCanceladas
-              ? 'Ocultar canceladas'
-              : canceladasOcultasCount > 0
-                ? `Ver canceladas (${canceladasOcultasCount})`
-                : 'Ver canceladas'}
-          </span>
+          <span>{textoBotonCanceladas}</span>
         </button>
       </div>
 

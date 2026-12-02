@@ -475,7 +475,7 @@ export default function ReservasAdministrativasPage() {
                   </h2>
                 </div>
                 <div className="d-flex align-items-center gap-2 flex-wrap">
-                  <div className="reservations-admin__view-switch" role="group" aria-label="Modo de visualización">
+                  <fieldset className="reservations-admin__view-switch border-0 m-0" aria-label="Modo de visualización">
                     <button
                       type="button"
                       className={`reservations-admin__view-btn ${vista === 'agenda' ? 'is-active' : ''}`}
@@ -494,7 +494,7 @@ export default function ReservasAdministrativasPage() {
                       <List size={14} aria-hidden="true" />
                       <span>Lista</span>
                     </button>
-                  </div>
+                  </fieldset>
                   <Button type="button" size="sm" variant="outline-secondary" isLoading={listado.isFetching} onClick={() => void listado.refetch()} icon={<RotateCw size={15} />}>
                     Actualizar
                   </Button>
