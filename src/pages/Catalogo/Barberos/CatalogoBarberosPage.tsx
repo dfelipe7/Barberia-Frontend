@@ -4,6 +4,7 @@ import { Users } from 'lucide-react';
 import '../../Home/home.css';
 import { useBarberosCatalogo, filtrarBarberosConServiciosActivos } from '../../../features/barberos/api/barberos.facade';
 import { useServiciosCatalogo } from '../../../features/servicios/api/servicios.facade';
+import { useMiBarberoPropioId } from '../../../features/reservas/api/reservas.facade';
 import type { BarberoCatalogo } from '../../../features/barberos/types/barberos.types';
 import HomeNavbar from '../../Home/components/HomeNavbar';
 import HomeFooter from '../../Home/components/HomeFooter';
@@ -50,6 +51,7 @@ const CatalogoBarberosPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const basePrefix = slug ? `/${slug}` : '';
   const { isAuthenticated, nombre } = useAuth();
+  const miBarberoId = useMiBarberoPropioId();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
   const debouncedQuery = useDebounce(query, 350);
@@ -182,6 +184,7 @@ const CatalogoBarberosPage: React.FC = () => {
                     <div key={barbero.id} className="col-12 col-md-6 col-lg-4">
                       <BarberCard
                         barbero={barbero}
+                        esMiPerfil={miBarberoId != null && barbero.id === miBarberoId}
                         onReservar={(b, servicioId) => {
                           void navigate(`${basePrefix}/reservar`, {
                             state: {

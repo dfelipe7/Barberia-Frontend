@@ -222,7 +222,13 @@ export const reservasService = {
   ): Promise<DisponibilidadReservaDTO> {
     const endpoint = '/usuarios/barberos/' + filtro.barberoId + '/disponibilidad';
     const response = await reservasApiClient.get<DisponibilidadReservaDTO>(endpoint, {
-      params: { servicioId: filtro.servicioId, fecha: filtro.fecha },
+      params: {
+        servicioId: filtro.servicioId,
+        fecha: filtro.fecha,
+        ...(filtro.incluirEnCurso !== undefined
+          ? { incluirEnCurso: filtro.incluirEnCurso }
+          : {}),
+      },
     });
     return response.data;
   },

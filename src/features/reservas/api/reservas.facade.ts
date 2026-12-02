@@ -168,6 +168,16 @@ export function usePerfilCliente(enabled: boolean = true) {
   });
 }
 
+/**
+ * Devuelve el `Barbero.id` de la sesión de cliente autenticada cuando
+ * corresponde a un perfil de barbero activo en la sede actual.
+ * No bloquea sesiones de solo personal para permitir reservas de terceros en modo invitado.
+ */
+export function useMiBarberoPropioId(): number | null {
+  const { data: perfilCliente } = usePerfilCliente();
+  return perfilCliente?.barberoIdPropio ?? null;
+}
+
 export function useActualizarPerfilCliente() {
   const queryClient = useQueryClient();
   return useMutation({

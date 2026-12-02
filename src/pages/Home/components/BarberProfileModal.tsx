@@ -26,6 +26,7 @@ export interface BarberProfileModalProps {
   onClose: () => void;
   barbero: BarberoCatalogo | null;
   onReservar: (barbero: BarberoCatalogo, servicioId?: number) => void;
+  esMiPerfil?: boolean;
 }
 
 type TabType = 'perfil' | 'servicios';
@@ -63,6 +64,7 @@ interface TabServiciosBarberoProps {
   barbero: BarberoCatalogo;
   onReservar: (barbero: BarberoCatalogo, servicioId: number) => void;
   onClose: () => void;
+  esMiPerfil?: boolean;
 }
 
 const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
@@ -72,6 +74,7 @@ const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
   barbero,
   onReservar,
   onClose,
+  esMiPerfil = false,
 }) => {
   if (cargando) {
     return (
@@ -112,12 +115,19 @@ const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
         <button
           key={servicio.id}
           type="button"
-          className="barber-modal-service-item barber-modal-service-item--interactive w-100 text-start border-0 bg-transparent p-0"
+          disabled={esMiPerfil}
+          aria-disabled={esMiPerfil}
+          className={`barber-modal-service-item barber-modal-service-item--interactive w-100 text-start border-0 bg-transparent p-0${esMiPerfil ? ' opacity-75' : ''}`}
           onClick={() => {
+            if (esMiPerfil) return;
             onReservar(barbero, servicio.id);
             onClose();
           }}
-          title={`Reservar ${servicio.nombre} con ${nombreCompleto}`}
+          title={
+            esMiPerfil
+              ? 'No puedes agendarte una cita contigo mismo'
+              : `Reservar ${servicio.nombre} con ${nombreCompleto}`
+          }
         >
           <div className="barber-modal-service-main">
             <div className="barber-modal-service-icon">
@@ -141,7 +151,9 @@ const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
 
           <div className="barber-modal-service-side">
             <span className="barber-modal-service-price">{formatearPrecio(servicio.precio)}</span>
-            <span className="barber-modal-service-cta-badge">Elegir</span>
+            <span className="barber-modal-service-cta-badge">
+              {esMiPerfil ? 'Tu perfil' : 'Elegir'}
+            </span>
           </div>
         </button>
       ))}
@@ -252,6 +264,7 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
   onClose,
   barbero,
   onReservar,
+  esMiPerfil = false,
 }) => {
   const [tabState, setTabState] = useState<{ barberoId: number; tab: TabType } | null>(null);
   const [copiadoId, setCopiadoId] = useState<number | null>(null);
@@ -435,6 +448,7 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
             barbero={barbero}
             onReservar={onReservar}
             onClose={onClose}
+            esMiPerfil={esMiPerfil}
           />
         )}
       </div>

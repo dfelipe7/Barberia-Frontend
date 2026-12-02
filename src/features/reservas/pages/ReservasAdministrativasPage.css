@@ -1028,8 +1028,8 @@
 
 .agenda-grid__block {
   position: absolute;
-  left: 5px;
-  right: 5px;
+  left: 4px;
+  width: calc(100% - 8px);
   border-radius: 9px;
   border: 1px solid transparent;
   border-left-width: 4px;
@@ -1231,4 +1231,108 @@
   border: 1px solid var(--bs-border-color);
   border-radius: 999px;
   padding: 0.25rem 0.75rem;
+}
+
+/* Banda compacta de citas canceladas debajo de la agenda */
+.agenda-grid__cancelled-panel {
+  margin-top: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.agenda-grid__cancelled-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.agenda-grid__cancelled-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+[data-bs-theme='dark'] .agenda-grid__cancelled-title {
+  color: #fca5a5;
+}
+
+.agenda-grid__cancelled-empty {
+  font-size: 0.82rem;
+  color: var(--bs-secondary-color);
+}
+
+.agenda-grid__cancelled-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 0.55rem;
+}
+
+.agenda-grid__cancelled-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--bs-border-color);
+  border-left: 3px solid #dc2626;
+  background: var(--surface-card-bg);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 120ms ease;
+}
+
+.agenda-grid__cancelled-card:hover {
+  border-color: rgba(239, 68, 68, 0.55);
+  transform: translateY(-1px);
+}
+
+.agenda-grid__cancelled-card.is-selected {
+  border-color: #ea580c;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.2);
+}
+
+.agenda-grid__cancelled-time {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+}
+
+.agenda-grid__cancelled-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.agenda-grid__cancelled-main strong {
+  font-size: 0.82rem;
+  color: var(--surface-card-text);
+}
+
+.agenda-grid__cancelled-meta {
+  font-size: 0.73rem;
+  color: var(--bs-secondary-color);
+}
+
+.agenda-grid__cancelled-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  white-space: nowrap;
+}
+
+[data-bs-theme='dark'] .agenda-grid__cancelled-badge {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
 }
