@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Maximize2, MessageCircle, Package, Share2, Check, X } from 'lucide-react';
 import type { ProductoCatalogoDTO } from '../../../features/productos/api/productos.dto';
+import type { DescuentoAplicableDTO } from '../../../features/descuentos/api/descuentos.dto';
+import DiscountSchedule from '../../Home/components/DiscountSchedule';
 import { obtenerUrlFoto } from '../../../shared/lib/obtenerUrlFoto';
 import { useTenantBrand } from '../../../features/negocio/context/TenantBrandContext';
 import { normalizarEntradaRed } from '../../../features/negocio/components/RedesSocialesSection';
@@ -9,12 +11,13 @@ import '../../Home/components/ServiceDetailModal.css';
 
 interface ProductCardProps {
   producto: ProductoCatalogoDTO;
+  evaluacionDescuento?: DescuentoAplicableDTO;
 }
 
 const formateaMonedaCop = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 
 function construirEnlaceWhatsAppProducto(urlConfigurada: string | undefined, textoCodificado: string): string {
@@ -53,12 +56,21 @@ const ProductThumbImage: React.FC<{ url: string | null; titulo: string }> = ({ u
   );
 };
 
-export const ProductCard: React.FC<ProductCardProps> = ({ producto }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ producto, evaluacionDescuento }) => {
   const [detalleVisible, setDetalleVisible] = useState(false);
   const [enlaceCopiado, setEnlaceCopiado] = useState(false);
   const { nombreNegocio, redesSociales, direccion, ciudad } = useTenantBrand();
   const urlImagenProducto = obtenerUrlFoto(producto.imagenUrl);
-  const precioFormateado = formateaMonedaCop.format(producto.precio);
+  const descuentoAplicado = Boolean(evaluacionDescuento?.aplica && evaluacionDescuento.precioFinal !== null);
+  const precioFinal = descuentoAplicado ? Number(evaluacionDescuento?.precioFinal) : producto.precio;
+  const precioFormateado = formateaMonedaCop.format(precioFinal);
+  const renderPrecio = () => descuentoAplicado ? (
+    <span className="d-inline-flex flex-column align-items-end lh-sm">
+      <del className="small text-surface-muted fw-normal">{formateaMonedaCop.format(producto.precio)}</del>
+      <strong>{precioFormateado}</strong>
+      <span className="badge text-bg-danger mt-1">-{evaluacionDescuento?.porcentajeAplicado}%</span>
+    </span>
+  ) : precioFormateado;
 
   const canalWhatsApp = redesSociales?.find((r) => r.tipo === 'WHATSAPP' && r.activo);
 
@@ -109,12 +121,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ producto }) => {
             <h3 className="kyrios-service-title" title={producto.nombre}>
               {producto.nombre}
             </h3>
-            <span className="kyrios-service-price">{precioFormateado}</span>
+            <span className="kyrios-service-price">{renderPrecio()}</span>
           </div>
 
           {/* Fila central: Etiqueta y descripción con 'Ver más' */}
           <div className="kyrios-service-content">
             <span className="kyrios-service-category-tag">Producto</span>
+            <DiscountSchedule evaluacion={evaluacionDescuento} />
             <p className="kyrios-service-desc">
               {producto.descripcion || 'Disponible en barbería'}
             </p>
@@ -219,12 +232,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ producto }) => {
             <h3 className="service-modal-name">{producto.nombre}</h3>
 
             <div className="service-modal-pricing-bar">
-              <span className="service-modal-price">{precioFormateado}</span>
+              <span className="service-modal-price">{renderPrecio()}</span>
               <div className="service-modal-duration-badge">
                 <Package size={15} />
                 <span>Disponible en sede</span>
               </div>
             </div>
+
+            <DiscountSchedule evaluacion={evaluacionDescuento} />
 
             <div className="mb-4">
               <h4 className="service-modal-section-title">Detalles del Producto</h4>

@@ -3,6 +3,8 @@ import { Link, useSearchParams, useNavigate, useParams } from 'react-router-dom'
 import { Scissors } from 'lucide-react';
 import '../../Home/home.css';
 import { useServiciosCatalogo, esServicioActivoConBarberos } from '../../../features/servicios/api/servicios.facade';
+import { useEvaluarDescuentosBatch } from '../../../features/descuentos/api/descuentos.facade';
+import type { DescuentoAplicableDTO } from '../../../features/descuentos/api/descuentos.dto';
 import type { Servicio } from '../../../features/servicios/types/servicios.types';
 import HomeNavbar from '../../Home/components/HomeNavbar';
 import HomeFooter from '../../Home/components/HomeFooter';
@@ -42,6 +44,18 @@ function textoResultadosServicios(total: number): string {
   return `${total} servicio${total !== 1 ? 's' : ''} encontrado${total !== 1 ? 's' : ''}`;
 }
 
+function fechaActualBogota(): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
+    partes.find((parte) => parte.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+}
+
 /* ─── Página principal ─────────────────────────────────────────────────────── */
 const CatalogoServiciosPage: React.FC = () => {
   const navigate = useNavigate();
@@ -66,6 +80,21 @@ const CatalogoServiciosPage: React.FC = () => {
   // Título dinámico gestionado por TenantBrandContext
 
   const { data: servicios = [], isLoading, error, refetch } = useServiciosCatalogo();
+  const idsServicios = useMemo(
+    () => servicios.filter(esServicioActivoConBarberos).map((servicio) => servicio.id),
+    [servicios],
+  );
+  const fechaEvaluacion = useMemo(fechaActualBogota, []);
+  const { data: evaluacionesDescuento } = useEvaluarDescuentosBatch(
+    { servicioIds: idsServicios, fecha: fechaEvaluacion },
+    idsServicios.length > 0,
+  );
+  const descuentosPorServicio = useMemo(
+    () => new Map<number, DescuentoAplicableDTO>(
+      (evaluacionesDescuento?.servicios ?? []).map((evaluacion) => [evaluacion.elementoId, evaluacion] as const),
+    ),
+    [evaluacionesDescuento],
+  );
   const serviciosFiltrados = useMemo(
     () => filtrarServicios(servicios, debouncedQuery),
     [servicios, debouncedQuery]
@@ -172,6 +201,7 @@ const CatalogoServiciosPage: React.FC = () => {
                     <div key={servicio.id} className="col-12 col-md-6 col-lg-4">
                       <ServiceCard
                         servicio={servicio}
+                        evaluacionDescuento={descuentosPorServicio.get(servicio.id)}
                         onReservar={(s) => {
                           void navigate(`${basePrefix}/reservar`, {
                             state: { servicioId: s.id, origen: 'servicio' },

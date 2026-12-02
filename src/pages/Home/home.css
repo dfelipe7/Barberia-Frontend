@@ -769,6 +769,79 @@
   transition: color 200ms ease;
 }
 
+.kyrios-discount-price {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  line-height: 1.05;
+}
+
+.kyrios-discount-price del {
+  color: var(--home-fg-muted);
+  font-size: 0.72em;
+  font-weight: 500;
+}
+
+.kyrios-discount-price strong {
+  color: #b42318;
+}
+
+.kyrios-discount-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.55rem;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid rgba(180, 83, 9, 0.2);
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--home-fg);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.kyrios-discount-info > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.kyrios-discount-info__percent {
+  color: #b45309;
+  font-weight: 800;
+}
+
+.kyrios-discount-info__days {
+  color: var(--home-fg-muted);
+}
+
+.kyrios-discount-info__today {
+  padding: 0.12rem 0.38rem;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.12);
+  color: var(--home-fg-muted);
+  font-weight: 700;
+}
+
+.kyrios-discount-info.is-applicable-today {
+  border-color: rgba(5, 150, 105, 0.34);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.kyrios-discount-info.is-applicable-today .kyrios-discount-info__percent,
+.kyrios-discount-info.is-applicable-today .kyrios-discount-info__today {
+  color: #047857;
+}
+
+.kyrios-discount-info.is-applicable-today .kyrios-discount-info__today {
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.service-modal-pricing-bar + .kyrios-discount-info {
+  margin: -0.5rem 0 1rem;
+}
+
 .kyrios-service-content {
   display: flex;
   flex-direction: column;
