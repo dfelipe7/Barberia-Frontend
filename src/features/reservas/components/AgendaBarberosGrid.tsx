@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import {
-  Ban,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -21,6 +20,13 @@ import type {
 import { UserAvatar } from '../../../shared/ui/atoms/UserAvatar';
 import { reservasKeys } from '../api/reservas.keys';
 import { ESTADOS_RESERVA_LABELS, fechaLegible, hoyISO } from '../lib/reservaFechas';
+import {
+  PX_POR_MINUTO,
+  aMinutos,
+  calcularRangoHorasAgenda,
+  textoBotonCanceladasAgenda,
+} from '../lib/agendaGrid.utils';
+import AgendaCanceladasPanel from './AgendaCanceladasPanel';
 
 interface LayoutBloqueCita {
   topPx: number;
@@ -115,15 +121,6 @@ interface AgendaBarberosGridProps {
   readonly onToggleMostrarCanceladas: () => void;
 }
 
-const HORA_INICIO_DEFAULT = 9;
-const HORA_FIN_DEFAULT = 20;
-const PX_POR_MINUTO = 1.25; // 75px por hora
-
-function aMinutos(hhmm: string): number {
-  const [h, m] = hhmm.slice(0, 5).split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
-}
-
 function sumarDiasISO(fechaISO: string, delta: number): string {
   const [anio, mes, dia] = fechaISO.split('-').map(Number);
   const d = new Date(anio, mes - 1, dia, 12);
@@ -160,24 +157,10 @@ export default function AgendaBarberosGrid({
 
   const canceladasCount = canceladasDelDia.length;
 
-  const { horaInicio, horaFin, horas } = useMemo(() => {
-    let minH = HORA_INICIO_DEFAULT;
-    let maxH = HORA_FIN_DEFAULT;
-
-    for (const r of reservasDelDia) {
-      const iniH = Math.floor(aMinutos(r.hora) / 60);
-      const finMin = r.horaFin ? aMinutos(r.horaFin) : aMinutos(r.hora) + (r.servicio.duracionMinutos || 45);
-      const finH = Math.ceil(finMin / 60);
-      if (iniH < minH) minH = Math.max(0, iniH);
-      if (finH > maxH) maxH = Math.min(24, finH);
-    }
-
-    const listaHoras: number[] = [];
-    for (let h = minH; h < maxH; h++) {
-      listaHoras.push(h);
-    }
-    return { horaInicio: minH, horaFin: maxH, horas: listaHoras };
-  }, [reservasDelDia]);
+  const { horaInicio, horaFin, horas } = useMemo(
+    () => calcularRangoHorasAgenda(reservasDelDia),
+    [reservasDelDia],
+  );
 
   // Asegurar que si hay una reserva de un barbero que no vino en catálogo, igual tenga columna
   const columnasBarberos = useMemo(() => {
@@ -259,13 +242,7 @@ export default function AgendaBarberosGrid({
 
   const estadoClase = (estado: EstadoReservaDTO) => `agenda-grid__block--${estado.toLowerCase()}`;
 
-  let textoBotonCanceladas = 'Ver canceladas';
-  if (mostrarCanceladas) {
-    textoBotonCanceladas =
-      canceladasCount > 0 ? `Ocultar canceladas (${canceladasCount})` : 'Ocultar canceladas';
-  } else if (canceladasCount > 0) {
-    textoBotonCanceladas = `Ver canceladas (${canceladasCount})`;
-  }
+  const textoBotonCanceladas = textoBotonCanceladasAgenda(mostrarCanceladas, canceladasCount);
 
   return (
     <div className="agenda-grid">
@@ -478,54 +455,24 @@ export default function AgendaBarberosGrid({
       )}
 
       {mostrarCanceladas && (
-        <section
-          className="agenda-grid__cancelled-panel"
-          aria-label="Citas canceladas del día"
-        >
-          <div className="agenda-grid__cancelled-header">
-            <span className="agenda-grid__cancelled-title">
-              <Ban size={15} aria-hidden="true" />
-              <span>Citas canceladas del día ({canceladasCount})</span>
-            </span>
-          </div>
-
-          {canceladasCount === 0 ? (
-            <p className="agenda-grid__cancelled-empty mb-0">
-              No hay citas canceladas en esta fecha.
-            </p>
-          ) : (
-            <div className="agenda-grid__cancelled-list">
-              {canceladasDelDia.map((reserva) => {
-                const esSeleccionada = reservaSeleccionadaId === reserva.id;
-                const horaFinTxt = reserva.horaFin ? reserva.horaFin.slice(0, 5) : '—';
-                return (
-                  <button
-                    key={reserva.id}
-                    type="button"
-                    onClick={() => onSeleccionarReserva(reserva.id)}
-                    className={`agenda-grid__cancelled-card ${esSeleccionada ? 'is-selected' : ''}`}
-                    aria-pressed={esSeleccionada}
-                  >
-                    <div className="agenda-grid__cancelled-time">
-                      {reserva.hora.slice(0, 5)} – {horaFinTxt}
-                    </div>
-                    <div className="agenda-grid__cancelled-main">
-                      <strong className="text-truncate">
-                        {reserva.cliente.nombre} {reserva.cliente.apellido ?? ''}
-                      </strong>
-                      <span className="agenda-grid__cancelled-meta text-truncate">
-                        {reserva.servicio.nombre} ·{' '}
-                        <Scissors size={11} className="me-1" aria-hidden="true" />
-                        {reserva.barbero.nombre} {reserva.barbero.apellido}
-                      </span>
-                    </div>
-                    <span className="agenda-grid__cancelled-badge">Cancelada</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        <AgendaCanceladasPanel
+          titulo="Citas canceladas del día"
+          mensajeVacio="No hay citas canceladas en esta fecha."
+          reservaSeleccionadaId={reservaSeleccionadaId}
+          onSeleccionarReserva={onSeleccionarReserva}
+          items={canceladasDelDia.map((reserva) => ({
+            id: reserva.id,
+            etiquetaHora: `${reserva.hora.slice(0, 5)} – ${reserva.horaFin ? reserva.horaFin.slice(0, 5) : '—'}`,
+            tituloCliente: `${reserva.cliente.nombre} ${reserva.cliente.apellido ?? ''}`.trim(),
+            subtitulo: (
+              <>
+                {reserva.servicio.nombre} ·{' '}
+                <Scissors size={11} className="me-1" aria-hidden="true" />
+                {reserva.barbero.nombre} {reserva.barbero.apellido}
+              </>
+            ),
+          }))}
+        />
       )}
     </div>
   );

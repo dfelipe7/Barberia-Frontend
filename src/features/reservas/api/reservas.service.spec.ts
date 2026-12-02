@@ -133,6 +133,18 @@ describe('reservas.service', () => {
         '/usuarios/barberos/2/disponibilidad',
         { params: { servicioId: 3, fecha: '2026-11-05' } }
       );
+
+      mockReservasClient.get.mockResolvedValueOnce({ data: { disponibilidad: [] } });
+      await reservasService.obtenerDisponibilidad({
+        barberoId: 2,
+        servicioId: 3,
+        fecha: '2026-11-05',
+        incluirEnCurso: true,
+      });
+      expect(mockReservasClient.get).toHaveBeenCalledWith(
+        '/usuarios/barberos/2/disponibilidad',
+        { params: { servicioId: 3, fecha: '2026-11-05', incluirEnCurso: true } }
+      );
     });
 
     it('crearReserva guarda tokenGestion en sessionStorage si existe', async () => {
