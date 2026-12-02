@@ -48,3 +48,22 @@ export function textoBotonCanceladasAgenda(
   }
   return canceladasCount > 0 ? `Ver canceladas (${canceladasCount})` : 'Ver canceladas';
 }
+
+export function formatearConteoCitas(total: number): string {
+  if (total === 0) return 'Sin citas';
+  return total === 1 ? '1 cita' : `${total} citas`;
+}
+
+export function calcularGeometriaBloque(
+  hora: string,
+  horaFin: string | null | undefined,
+  duracionMinutos: number | null | undefined,
+  horaInicioGrid: number,
+): { topPx: number; heightPx: number; esCorta: boolean } {
+  const inicioMin = aMinutos(hora);
+  const finMin = horaFin ? aMinutos(horaFin) : inicioMin + (duracionMinutos || 45);
+  const duracion = Math.max(finMin - inicioMin, 25);
+  const topPx = (inicioMin - horaInicioGrid * 60) * PX_POR_MINUTO + 2;
+  const heightPx = Math.max(duracion * PX_POR_MINUTO - 4, 36);
+  return { topPx, heightPx, esCorta: heightPx < 60 };
+}

@@ -8,24 +8,23 @@ import {
   Eye,
   EyeOff,
   Scissors,
-  UserRound,
 } from 'lucide-react';
 import apiClient from '../../../shared/lib/http/axios';
 import type { BarberoCatalogo } from '../../barberos/types/barberos.types';
 import type {
   DisponibilidadReservaDTO,
-  EstadoReservaDTO,
   ReservaAdministrativaDTO,
 } from '../api/reservas.dto';
 import { UserAvatar } from '../../../shared/ui/atoms/UserAvatar';
 import { reservasKeys } from '../api/reservas.keys';
-import { ESTADOS_RESERVA_LABELS, fechaLegible, hoyISO } from '../lib/reservaFechas';
+import { fechaLegible, hoyISO } from '../lib/reservaFechas';
 import {
   PX_POR_MINUTO,
   aMinutos,
   calcularRangoHorasAgenda,
   textoBotonCanceladasAgenda,
 } from '../lib/agendaGrid.utils';
+import AgendaBloqueCita from './AgendaBloqueCita';
 import AgendaCanceladasPanel from './AgendaCanceladasPanel';
 
 interface LayoutBloqueCita {
@@ -240,8 +239,6 @@ export default function AgendaBarberosGrid({
 
   const alturaTotalPx = (horaFin - horaInicio) * 60 * PX_POR_MINUTO;
 
-  const estadoClase = (estado: EstadoReservaDTO) => `agenda-grid__block--${estado.toLowerCase()}`;
-
   const textoBotonCanceladas = textoBotonCanceladasAgenda(mostrarCanceladas, canceladasCount);
 
   return (
@@ -412,38 +409,24 @@ export default function AgendaBarberosGrid({
                       const esSeleccionada = reservaSeleccionadaId === reserva.id;
 
                       return (
-                        <button
+                        <AgendaBloqueCita
                           key={reserva.id}
-                          type="button"
-                          onClick={() => onSeleccionarReserva(reserva.id)}
-                          className={`agenda-grid__block ${estadoClase(reserva.estado)} ${esSeleccionada ? 'is-selected' : ''} ${layout.esCorta ? 'is-compact' : ''}`}
+                          id={reserva.id}
+                          estado={reserva.estado}
+                          seleccionada={esSeleccionada}
+                          esCorta={layout.esCorta}
+                          clienteNombre={`${reserva.cliente.nombre} ${reserva.cliente.apellido ?? ''}`.trim()}
+                          servicioNombre={reserva.servicio.nombre}
+                          horaInicio={reserva.hora}
+                          horaFin={reserva.horaFin}
                           style={{
                             top: `${layout.topPx}px`,
                             height: `${layout.heightPx}px`,
                             left: layout.leftCss,
                             width: layout.widthCss,
                           }}
-                          aria-pressed={esSeleccionada}
-                          title={`${reserva.cliente.nombre} ${reserva.cliente.apellido ?? ''} · ${reserva.servicio.nombre} (${reserva.hora.slice(0, 5)} - ${reserva.horaFin?.slice(0, 5) ?? ''})`}
-                        >
-                          <div className="agenda-grid__block-header">
-                            <span className="agenda-grid__block-client text-truncate">
-                              <UserRound size={11} className="me-1 flex-shrink-0" aria-hidden="true" />
-                              {reserva.cliente.nombre} {reserva.cliente.apellido ?? ''}
-                            </span>
-                            <span className="agenda-grid__block-badge">
-                              {ESTADOS_RESERVA_LABELS[reserva.estado]}
-                            </span>
-                          </div>
-                          <div className="agenda-grid__block-service text-truncate">
-                            {reserva.servicio.nombre}
-                          </div>
-                          {!layout.esCorta && (
-                            <div className="agenda-grid__block-time">
-                              {reserva.hora.slice(0, 5)} – {reserva.horaFin ? reserva.horaFin.slice(0, 5) : '—'}
-                            </div>
-                          )}
-                        </button>
+                          onSeleccionar={onSeleccionarReserva}
+                        />
                       );
                     });
                   })()}

@@ -24,6 +24,7 @@ import BackLink from '../../../shared/ui/BackLink';
 import { useConfirm } from '../../../shared/contexts/ConfirmContext';
 import { useToastContext } from '../../../shared/ui/ToastContext';
 import { mapApiError } from '../../../shared/lib/mapApiError';
+import { useAutoLimpiarMensajes } from '../../../shared/lib/useAutoLimpiarMensajes';
 import './ReservasBarberoPage.css';
 
 const estados: Record<EstadoReservaDTO, string> = {
@@ -287,14 +288,10 @@ export default function ReservasBarberoPage() {
     };
   }, [reservaSeleccionadaId]);
 
-  useEffect(() => {
-    if (!errorAccion && !mensajeAccion) return;
-    const timer = window.setTimeout(() => {
-      setErrorAccion(null);
-      setMensajeAccion(null);
-    }, 5000);
-    return () => window.clearTimeout(timer);
-  }, [errorAccion, mensajeAccion]);
+  useAutoLimpiarMensajes(errorAccion, mensajeAccion, () => {
+    setErrorAccion(null);
+    setMensajeAccion(null);
+  });
 
   const dias = useMemo(() => Array.from({ length: 7 }, (_, indice) => {
     const fecha = aFechaLocal(desplazarDias(semana, indice));

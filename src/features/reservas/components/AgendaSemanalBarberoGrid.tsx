@@ -1,15 +1,18 @@
 import { useMemo } from 'react';
-import { CalendarDays, Clock, Eye, EyeOff, UserRound } from 'lucide-react';
-import type { CitaAgendaBarberoDTO, EstadoReservaDTO } from '../api/reservas.dto';
+import { CalendarDays, Clock, Eye, EyeOff } from 'lucide-react';
+import type { CitaAgendaBarberoDTO } from '../api/reservas.dto';
 import type { DiaSemanaApi } from '../../horarios/api/horarios.dto';
 import { useMiHorario } from '../../horarios/api/horarios.facade';
-import { ESTADOS_RESERVA_LABELS, hoyISO } from '../lib/reservaFechas';
+import { hoyISO } from '../lib/reservaFechas';
 import {
   PX_POR_MINUTO,
   aMinutos,
+  calcularGeometriaBloque,
   calcularRangoHorasAgenda,
+  formatearConteoCitas,
   textoBotonCanceladasAgenda,
 } from '../lib/agendaGrid.utils';
+import AgendaBloqueCita from './AgendaBloqueCita';
 import AgendaCanceladasPanel from './AgendaCanceladasPanel';
 import '../pages/ReservasAdministrativasPage.css';
 
@@ -111,7 +114,6 @@ export default function AgendaSemanalBarberoGrid({
   );
 
   const alturaTotalPx = (horaFin - horaInicio) * 60 * PX_POR_MINUTO;
-  const estadoClase = (estado: EstadoReservaDTO) => `agenda-grid__block--${estado.toLowerCase()}`;
 
   const textoBotonCanceladas = textoBotonCanceladasAgenda(
     mostrarCanceladas,
@@ -160,10 +162,7 @@ export default function AgendaSemanalBarberoGrid({
             const esDiaLibre = Boolean(
               horarioCargado && (!horasDia || horasDia.size === 0) && citasDia.length === 0,
             );
-            const textoCitas =
-              citasDia.length === 0
-                ? 'Sin citas'
-                : `${citasDia.length} ${citasDia.length === 1 ? 'cita' : 'citas'}`;
+            const textoCitas = formatearConteoCitas(citasDia.length);
 
             return (
               <div
@@ -246,44 +245,27 @@ export default function AgendaSemanalBarberoGrid({
                 )}
 
                 {citasDia.map((reserva) => {
-                  const inicioMin = aMinutos(reserva.hora);
-                  const finMin = reserva.horaFin
-                    ? aMinutos(reserva.horaFin)
-                    : inicioMin + (reserva.servicio.duracionMinutos || 45);
-                  const duracion = Math.max(finMin - inicioMin, 25);
-                  const topPx = (inicioMin - horaInicio * 60) * PX_POR_MINUTO + 2;
-                  const heightPx = Math.max(duracion * PX_POR_MINUTO - 4, 36);
-                  const esSeleccionada = reservaSeleccionadaId === reserva.id;
-                  const esCorta = heightPx < 60;
+                  const { topPx, heightPx, esCorta } = calcularGeometriaBloque(
+                    reserva.hora,
+                    reserva.horaFin,
+                    reserva.servicio.duracionMinutos,
+                    horaInicio,
+                  );
 
                   return (
-                    <button
+                    <AgendaBloqueCita
                       key={reserva.id}
-                      type="button"
-                      onClick={() => onSeleccionarReserva(reserva.id)}
-                      className={`agenda-grid__block ${estadoClase(reserva.estado)} ${esSeleccionada ? 'is-selected' : ''} ${esCorta ? 'is-compact' : ''}`}
+                      id={reserva.id}
+                      estado={reserva.estado}
+                      seleccionada={reservaSeleccionadaId === reserva.id}
+                      esCorta={esCorta}
+                      clienteNombre={reserva.cliente.nombre}
+                      servicioNombre={reserva.servicio.nombre}
+                      horaInicio={reserva.hora}
+                      horaFin={reserva.horaFin}
                       style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                      aria-pressed={esSeleccionada}
-                      title={`${reserva.cliente.nombre} · ${reserva.servicio.nombre} (${reserva.hora.slice(0, 5)} - ${reserva.horaFin.slice(0, 5)})`}
-                    >
-                      <div className="agenda-grid__block-header">
-                        <span className="agenda-grid__block-client text-truncate">
-                          <UserRound size={11} className="me-1 flex-shrink-0" aria-hidden="true" />
-                          {reserva.cliente.nombre}
-                        </span>
-                        <span className="agenda-grid__block-badge">
-                          {ESTADOS_RESERVA_LABELS[reserva.estado]}
-                        </span>
-                      </div>
-                      <div className="agenda-grid__block-service text-truncate">
-                        {reserva.servicio.nombre}
-                      </div>
-                      {!esCorta && (
-                        <div className="agenda-grid__block-time">
-                          {reserva.hora.slice(0, 5)} – {reserva.horaFin.slice(0, 5)}
-                        </div>
-                      )}
-                    </button>
+                      onSeleccionar={onSeleccionarReserva}
+                    />
                   );
                 })}
               </div>

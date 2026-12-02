@@ -4,7 +4,9 @@ import {
   HORA_INICIO_DEFAULT,
   PX_POR_MINUTO,
   aMinutos,
+  calcularGeometriaBloque,
   calcularRangoHorasAgenda,
+  formatearConteoCitas,
   textoBotonCanceladasAgenda,
 } from './agendaGrid.utils';
 
@@ -46,5 +48,20 @@ describe('agendaGrid.utils', () => {
     expect(textoBotonCanceladasAgenda(false, 3)).toBe('Ver canceladas (3)');
     expect(textoBotonCanceladasAgenda(true, 0)).toBe('Ocultar canceladas');
     expect(textoBotonCanceladasAgenda(true, 4)).toBe('Ocultar canceladas (4)');
+  });
+
+  it('formatea conteo de citas y calcula geometría de bloque', () => {
+    expect(formatearConteoCitas(0)).toBe('Sin citas');
+    expect(formatearConteoCitas(1)).toBe('1 cita');
+    expect(formatearConteoCitas(3)).toBe('3 citas');
+
+    const corta = calcularGeometriaBloque('10:00', null, 30, 9);
+    expect(corta.topPx).toBe(77);
+    expect(corta.heightPx).toBe(36);
+    expect(corta.esCorta).toBe(true);
+
+    const larga = calcularGeometriaBloque('10:00', '11:00', 60, 9);
+    expect(larga.heightPx).toBe(71);
+    expect(larga.esCorta).toBe(false);
   });
 });

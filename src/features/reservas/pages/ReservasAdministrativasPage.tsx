@@ -28,6 +28,7 @@ import {
   useBarberosCatalogo,
 } from '../../barberos/api/barberos.facade';
 import { useServiciosCatalogo } from '../../servicios/api/servicios.facade';
+import { useAutoLimpiarMensajes } from '../../../shared/lib/useAutoLimpiarMensajes';
 import { mapApiError } from '../../../shared/lib/mapApiError';
 import Button from '../../../shared/ui/Button';
 import BackLink from '../../../shared/ui/BackLink';
@@ -363,14 +364,10 @@ export default function ReservasAdministrativasPage() {
     };
   }, [reservaSeleccionadaId]);
 
-  useEffect(() => {
-    if (!errorAccion && !mensajeAccion) return;
-    const timer = window.setTimeout(() => {
-      setErrorAccion(null);
-      setMensajeAccion(null);
-    }, 5000);
-    return () => window.clearTimeout(timer);
-  }, [errorAccion, mensajeAccion]);
+  useAutoLimpiarMensajes(errorAccion, mensajeAccion, () => {
+    setErrorAccion(null);
+    setMensajeAccion(null);
+  });
 
   const seleccionarReserva = (id: number) => {
     setReservaSeleccionadaId((actual) => (actual === id ? null : id));

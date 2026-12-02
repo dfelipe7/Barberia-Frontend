@@ -26,6 +26,28 @@ export interface StepBarberosProps {
   readonly onSelectBarbero: (barbero: BarberoDisponibleReservaDTO) => void;
 }
 
+function obtenerEstadoBarberoCard(
+  esMiPerfil: boolean,
+  seleccionado: boolean,
+): { badgeClass: string; badgeLabel: string } {
+  if (esMiPerfil) {
+    return {
+      badgeClass: 'bg-secondary-subtle text-secondary-emphasis border',
+      badgeLabel: 'No auto-reserva',
+    };
+  }
+  if (seleccionado) {
+    return {
+      badgeClass: 'booking-barber-status-badge--selected',
+      badgeLabel: 'Seleccionado',
+    };
+  }
+  return {
+    badgeClass: 'booking-barber-status-badge--available',
+    badgeLabel: 'Disponible',
+  };
+}
+
 export default function StepBarberos({
   isLoading,
   servicioSeleccionado,
@@ -102,6 +124,7 @@ export default function StepBarberos({
             const esMiPerfil = miBarberoId != null && barbero.id === miBarberoId;
             const seleccionado = !esMiPerfil && barbero.id === barberoId;
             const foto = obtenerUrlFoto(barbero.fotoUrl);
+            const { badgeClass, badgeLabel } = obtenerEstadoBarberoCard(esMiPerfil, seleccionado);
             return (
               <div className="col-12 col-sm-6 col-lg-4" key={barbero.id}>
                 <button
@@ -152,20 +175,8 @@ export default function StepBarberos({
                     {esMiPerfil ? 'Tu perfil de barbero' : 'Master Barber · Profesional'}
                   </span>
                   <div className="mt-auto">
-                    <span
-                      className={`badge rounded-pill booking-barber-status-badge ${
-                        esMiPerfil
-                          ? 'bg-secondary-subtle text-secondary-emphasis border'
-                          : seleccionado
-                            ? 'booking-barber-status-badge--selected'
-                            : 'booking-barber-status-badge--available'
-                      }`}
-                    >
-                      {esMiPerfil
-                        ? 'No auto-reserva'
-                        : seleccionado
-                          ? 'Seleccionado'
-                          : 'Disponible'}
+                    <span className={`badge rounded-pill booking-barber-status-badge ${badgeClass}`}>
+                      {badgeLabel}
                     </span>
                   </div>
                 </button>
