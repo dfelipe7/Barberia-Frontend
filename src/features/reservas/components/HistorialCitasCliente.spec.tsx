@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -168,5 +168,32 @@ describe('HistorialCitasCliente', () => {
 
     expect(screen.getAllByText(/Barbero:/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Carlos Gómez').length).toBeGreaterThan(0);
+  });
+
+  it('muestra "Volver a agendar" solo en citas COMPLETED y CANCELLED cuando se pasa el callback', () => {
+    const onVolverAAgendar = vi.fn();
+    const citasVariadas: ReservaClienteDTO[] = [
+      mockCitas[0], // COMPLETED
+      mockCitas[1], // CANCELLED
+      { ...mockCitas[0], id: 99, estado: 'NO_SHOW' },
+    ];
+
+    render(
+      <MemoryRouter>
+        <HistorialCitasCliente
+          citas={citasVariadas}
+          formatearFecha={formatearFechaMock}
+          formatearPrecio={formatearPrecioMock}
+          mapearEstado={mapearEstadoMock}
+          onVolverAAgendar={onVolverAAgendar}
+        />
+      </MemoryRouter>
+    );
+
+    const botones = screen.getAllByRole('button', { name: /Volver a agendar/i });
+    expect(botones).toHaveLength(2);
+
+    fireEvent.click(botones[0]);
+    expect(onVolverAAgendar).toHaveBeenCalledWith(mockCitas[0]);
   });
 });
