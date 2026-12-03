@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import {
+  MAX_EMAIL,
+  MAX_NOMBRE_APELLIDO,
+  MAX_TELEFONO,
+} from '../../../shared/schemas/comunes.schema';
 import { useServiciosCatalogo } from '../../servicios/api/servicios.facade';
 import { reservasKeys } from '../api/reservas.keys';
 import {
@@ -192,27 +197,27 @@ const ClienteInvitadoForm: React.FC<ClienteInvitadoFormProps> = ({
 }) => (
   <div className="row g-3">
     <div className="col-12">
-      <label htmlFor="invitado-nombre-admin" className="form-label">Nombre <span className="text-surface-muted fw-normal">(máx. 100)</span></label>
-      <input id="invitado-nombre-admin" className="form-control" autoComplete="given-name" value={nombreInvitado} maxLength={100} onChange={(event) => setNombreInvitado(event.target.value)} />
-      <div className="form-text text-end">{nombreInvitado.length}/100</div>
+      <label htmlFor="invitado-nombre-admin" className="form-label">Nombre <span className="text-surface-muted fw-normal">(máx. {MAX_NOMBRE_APELLIDO})</span></label>
+      <input id="invitado-nombre-admin" className="form-control" autoComplete="given-name" value={nombreInvitado} maxLength={MAX_NOMBRE_APELLIDO} onChange={(event) => setNombreInvitado(event.target.value)} />
+      <div className="form-text text-end">{nombreInvitado.length}/{MAX_NOMBRE_APELLIDO}</div>
     </div>
     <div className="col-12">
-      <label htmlFor="invitado-apellido-admin" className="form-label">Apellido <span className="text-surface-muted fw-normal">(máx. 100)</span></label>
-      <input id="invitado-apellido-admin" className="form-control" autoComplete="family-name" value={apellidoInvitado} maxLength={100} onChange={(event) => setApellidoInvitado(event.target.value)} />
-      <div className="form-text text-end">{apellidoInvitado.length}/100</div>
+      <label htmlFor="invitado-apellido-admin" className="form-label">Apellido <span className="text-surface-muted fw-normal">(máx. {MAX_NOMBRE_APELLIDO})</span></label>
+      <input id="invitado-apellido-admin" className="form-control" autoComplete="family-name" value={apellidoInvitado} maxLength={MAX_NOMBRE_APELLIDO} onChange={(event) => setApellidoInvitado(event.target.value)} />
+      <div className="form-text text-end">{apellidoInvitado.length}/{MAX_NOMBRE_APELLIDO}</div>
     </div>
     <div className="col-12">
-      <label htmlFor="invitado-telefono-admin" className="form-label">Teléfono <span className="text-surface-muted fw-normal">(máx. 20)</span></label>
-      <input id="invitado-telefono-admin" type="tel" className="form-control" autoComplete="tel" value={telefonoInvitado} maxLength={20} onChange={(event) => setTelefonoInvitado(event.target.value)} />
-      <div className="form-text text-end">{telefonoInvitado.length}/20</div>
+      <label htmlFor="invitado-telefono-admin" className="form-label">Teléfono <span className="text-surface-muted fw-normal">(máx. {MAX_TELEFONO})</span></label>
+      <input id="invitado-telefono-admin" type="tel" className="form-control" autoComplete="tel" value={telefonoInvitado} maxLength={MAX_TELEFONO} onChange={(event) => setTelefonoInvitado(event.target.value)} />
+      <div className="form-text text-end">{telefonoInvitado.length}/{MAX_TELEFONO}</div>
     </div>
     <div className="col-12">
-      <label htmlFor="invitado-email-admin" className="form-label">Correo electrónico <span className="text-surface-muted fw-normal">(opcional · máx. 150)</span></label>
-      <input id="invitado-email-admin" type="email" className={'form-control' + (emailInvitadoInvalido ? ' is-invalid' : '')} autoComplete="email" value={emailInvitado} maxLength={150} aria-invalid={emailInvitadoInvalido} onChange={(event) => { setEmailInvitado(event.target.value); setErrorAccion(null); }} />
+      <label htmlFor="invitado-email-admin" className="form-label">Correo electrónico <span className="text-surface-muted fw-normal">(opcional · máx. {MAX_EMAIL})</span></label>
+      <input id="invitado-email-admin" type="email" className={'form-control' + (emailInvitadoInvalido ? ' is-invalid' : '')} autoComplete="email" value={emailInvitado} maxLength={MAX_EMAIL} aria-invalid={emailInvitadoInvalido} onChange={(event) => { setEmailInvitado(event.target.value); setErrorAccion(null); }} />
       {emailInvitadoInvalido ? (
         <div className="invalid-feedback d-block">Escribe un correo válido o deja el campo vacío.</div>
       ) : (
-        <div className="form-text text-end">{emailInvitado.length}/150</div>
+        <div className="form-text text-end">{emailInvitado.length}/{MAX_EMAIL}</div>
       )}
     </div>
   </div>
@@ -504,7 +509,7 @@ export default function CrearReservaAdministrativaPage() {
   });
   const barberoSeleccionado = (consultaBarberos.data ?? []).find((barbero) => barbero.id === barberoId);
   const filtro = servicioSeleccionado && barberoSeleccionado && fecha
-    ? { servicioId: servicioSeleccionado.id, barberoId: barberoSeleccionado.id, fecha }
+    ? { servicioId: servicioSeleccionado.id, barberoId: barberoSeleccionado.id, fecha, incluirEnCurso: true }
     : undefined;
   const disponibilidad = useDisponibilidadReserva(filtro);
   const horasDisponibles = useMemo(

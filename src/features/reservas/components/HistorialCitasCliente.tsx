@@ -5,6 +5,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  RotateCcw,
 } from 'lucide-react';
 import type { ReservaClienteDTO } from '../api/reservas.dto';
 
@@ -13,6 +14,7 @@ export interface HistorialCitasClienteProps {
   readonly formatearFecha: (fecha: string) => string;
   readonly formatearPrecio: (precio: number) => string;
   readonly mapearEstado: (estado: string) => string;
+  readonly onVolverAAgendar?: (reserva: ReservaClienteDTO) => void;
 }
 
 const ITEMS_POR_PAGINA = 5;
@@ -32,6 +34,7 @@ export const HistorialCitasCliente: React.FC<Readonly<HistorialCitasClienteProps
   formatearFecha,
   formatearPrecio,
   mapearEstado,
+  onVolverAAgendar,
 }) => {
   const [filtroActivo, setFiltroActivo] = useState<FiltroEstadoKey>('TODAS');
   const [paginaActual, setPaginaActual] = useState(1);
@@ -141,21 +144,19 @@ export const HistorialCitasCliente: React.FC<Readonly<HistorialCitasClienteProps
                       {mapearEstado(reserva.estado)}
                     </span>
                     <span className="small font-monospace text-muted">#{reserva.id}</span>
-                    <span className="historial-row__bullet" aria-hidden="true">•</span>
-                    <span className="small text-muted d-inline-flex align-items-center gap-1.5">
+                    <span className="small text-muted d-inline-flex align-items-center gap-2">
                       <Calendar size={13} className="text-muted flex-shrink-0" />
                       <span className="text-capitalize">{formatearFecha(reserva.fecha)}</span>
-                      <span className="ms-1 fw-bold text-portal-fg">{reserva.hora}</span>
+                      <span className="fw-bold text-portal-fg">{reserva.hora}</span>
                     </span>
                   </div>
 
                   <div className="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
-                    <div className="d-inline-flex align-items-center gap-1.5 fw-bold text-portal-fg">
+                    <div className="d-inline-flex align-items-center gap-2 fw-bold text-portal-fg">
                       <Scissors size={14} className="historial-row__icon-service" />
                       <span>{reserva.servicio.nombre}</span>
                     </div>
-                    <span className="historial-row__bullet d-none d-sm-inline" aria-hidden="true">•</span>
-                    <div className="small text-muted d-inline-flex align-items-center gap-1.5 historial-row__barbero-tag">
+                    <div className="small text-muted d-inline-flex align-items-center gap-2 historial-row__barbero-tag">
                       <User size={13} className="text-muted flex-shrink-0" />
                       <span>
                         Barbero: <strong className="text-portal-fg">{reserva.barbero.nombre} {reserva.barbero.apellido}</strong>
@@ -164,11 +165,22 @@ export const HistorialCitasCliente: React.FC<Readonly<HistorialCitasClienteProps
                   </div>
                 </div>
 
-                {/* Columna Derecha: Precio */}
+                {/* Columna Derecha: Precio y Volver a agendar */}
                 <div className="historial-row__action">
                   <span className="historial-row__price">
                     {formatearPrecio(reserva.precio)}
                   </span>
+                  {onVolverAAgendar &&
+                    (reserva.estado === 'COMPLETED' || reserva.estado === 'CANCELLED') && (
+                      <button
+                        type="button"
+                        className="historial-rebook-btn"
+                        onClick={() => onVolverAAgendar(reserva)}
+                      >
+                        <RotateCcw size={13} />
+                        <span>Volver a agendar</span>
+                      </button>
+                    )}
                 </div>
               </div>
             );

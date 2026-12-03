@@ -15,6 +15,8 @@ import {
   useModificarReservaInvitado,
   useCancelarReservaInvitado,
   usePerfilCliente,
+  useMisReservas,
+  useMiBarberoPropioId,
   useCancelarMiReserva,
 } from '../api/reservas.facade';
 import type {
@@ -518,6 +520,8 @@ export const ReservaClientePage = () => {
     () => clientesService.obtenerSesion(slugActivo),
   );
   const { data: perfilCliente } = usePerfilCliente(Boolean(clienteSesion));
+  const { data: misReservasData } = useMisReservas(Boolean(clienteSesion));
+  const miBarberoId = useMiBarberoPropioId();
   const cancelarMiReserva = useCancelarMiReserva();
 
   useEffect(() => {
@@ -627,9 +631,25 @@ export const ReservaClientePage = () => {
     (servicio, index) =>
       servicio.estado === 'ACTIVO' && consultasBarberosPorServicio[index]?.isError,
   );
+  const ultimoServicioCompletadoId = useMemo(() => {
+    if (!clienteSesion) return null;
+    const completadas = (misReservasData?.reservas ?? [])
+      .filter((r) => r.estado === 'COMPLETED')
+      .sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
+    for (const cita of completadas) {
+      if (serviciosActivos.some((s) => s.id === cita.servicio.id)) {
+        return cita.servicio.id;
+      }
+    }
+    return null;
+  }, [clienteSesion, misReservasData?.reservas, serviciosActivos]);
+
+  const servicioIdEfectivo =
+    servicioId ?? (!reservaId && paso === 1 ? ultimoServicioCompletadoId : null);
+
   const servicioSeleccionado =
-    serviciosActivos.find((servicio) => servicio.id === servicioId) ??
-    servicios.find((servicio) => servicio.id === servicioId && servicio.estado === 'ACTIVO');
+    serviciosActivos.find((servicio) => servicio.id === servicioIdEfectivo) ??
+    servicios.find((servicio) => servicio.id === servicioIdEfectivo && servicio.estado === 'ACTIVO');
   const idsServiciosActivos = useMemo(
     () => serviciosActivos.map((servicio) => servicio.id),
     [serviciosActivos],
@@ -818,6 +838,9 @@ export const ReservaClientePage = () => {
 
   const continuarDesdeServicio = () => {
     if (!servicioSeleccionado) return;
+    if (servicioId !== servicioSeleccionado.id) {
+      setServicioId(servicioSeleccionado.id);
+    }
     if (barberoFijoId) {
       irAPaso(3, false, {
         servicioId: String(servicioSeleccionado.id),
@@ -1278,7 +1301,8 @@ export const ReservaClientePage = () => {
           error={error}
           onRetryServicios={() => void refetch()}
           serviciosActivos={serviciosActivos}
-          servicioId={servicioId}
+          servicioId={servicioIdEfectivo}
+          ultimoServicioId={ultimoServicioCompletadoId}
           onSelectServicio={cambiarServicio}
           formatearPrecio={formatearPrecio}
           descuentosPorServicio={descuentosPorServicio}
@@ -1297,6 +1321,7 @@ export const ReservaClientePage = () => {
           consultaBarberosServicio={consultaBarberosServicio}
           barberosDelServicio={barberosDelServicio}
           barberoId={barberoId}
+          miBarberoId={miBarberoId}
           onSelectBarbero={seleccionarBarbero}
         />
       )}

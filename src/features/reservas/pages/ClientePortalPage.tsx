@@ -16,12 +16,15 @@ import {
   Plus,
   RefreshCw,
   Gift,
-  Sparkles,
   Sun,
   Moon,
   Monitor,
   Heart,
   Award,
+  Menu,
+  X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { clientesService } from '../api/reservas.service';
 import type { ReservaClienteDTO } from '../api/reservas.dto';
@@ -42,6 +45,7 @@ import KyriosSpinner from '../../../shared/ui/KyriosSpinner';
 import Button from '../../../shared/ui/Button';
 import ErrorMessage from '../../../shared/ui/ErrorMessage';
 import { useTenantBrand } from '../../negocio/context/TenantBrandContext';
+import { useBodyScrollLock } from '../../../shared/lib/useBodyScrollLock';
 import { HistorialCitasCliente } from '../components/HistorialCitasCliente';
 import './ClientePortalPage.css';
 
@@ -96,10 +100,10 @@ function separarCitas(
   return { proximas, historial };
 }
 
-function resolverIconoTemaCliente(theme: string) {
-  if (theme === 'dark') return Moon;
-  if (theme === 'light') return Sun;
-  return Monitor;
+function renderIconoTemaCliente(theme: string) {
+  if (theme === 'dark') return <Moon size={17} />;
+  if (theme === 'light') return <Sun size={17} />;
+  return <Monitor size={17} />;
 }
 
 function resolverEtiquetaTemaCliente(theme: string): string {
@@ -153,7 +157,6 @@ export default function ClientePortalPage() {
     setTheme(siguienteTema(theme));
   };
 
-  const ThemeIcon = resolverIconoTemaCliente(theme);
   const themeLabel = resolverEtiquetaTemaCliente(theme);
 
   // Consultas React Query
@@ -188,6 +191,14 @@ export default function ClientePortalPage() {
   const [tokenReservaInvitado, setTokenReservaInvitado] = useState('');
   const [errorVincularReserva, setErrorVincularReserva] = useState<string | null>(null);
   const [reservaVinculada, setReservaVinculada] = useState(false);
+  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
+  const [sidebarContraido, setSidebarContraido] = useState(false);
+  useBodyScrollLock(menuMovilAbierto);
+
+  const seleccionarTab = (tab: string) => {
+    setSearchParams({ tab });
+    setMenuMovilAbierto(false);
+  };
 
   const handleCerrarSesion = async () => {
     const aceptado = await confirm({
@@ -288,6 +299,124 @@ export default function ClientePortalPage() {
 
   const iniciales = (sesion?.nombre?.[0] || 'C') + (sesion?.apellido?.[0] || '');
 
+  const seccionesPortal = [
+    {
+      id: 'citas',
+      label: 'Mis Citas',
+      icono: Calendar,
+      contador: proximasCitas.length,
+      pronto: false,
+    },
+    {
+      id: 'perfil',
+      label: 'Mi WhatsApp y Contacto',
+      icono: User,
+      contador: 0,
+      pronto: false,
+    },
+    {
+      id: 'favoritos',
+      label: 'Mis Favoritos',
+      icono: Heart,
+      contador: 0,
+      pronto: true,
+    },
+    {
+      id: 'fidelizacion',
+      label: 'Tarjeta de fidelización',
+      icono: Award,
+      contador: 0,
+      pronto: false,
+    },
+  ] as const;
+
+  const renderMenuNavegacion = (contraido: boolean) => (
+    <nav className="cliente-portal__drawer-nav" aria-label="Opciones del cliente">
+      {!contraido && (
+        <div className="cliente-portal__drawer-section-label">Mi Portal</div>
+      )}
+      {seccionesPortal.map((sec) => {
+        const Icono = sec.icono;
+        const activa = tabActiva === sec.id;
+        return (
+          <button
+            key={sec.id}
+            type="button"
+            className={`cliente-portal__drawer-item ${activa ? 'is-active' : ''}`}
+            onClick={() => seleccionarTab(sec.id)}
+            title={sec.label}
+            aria-label={sec.label}
+          >
+            <span className="d-flex align-items-center gap-2 min-w-0">
+              <Icono size={18} className="flex-shrink-0" />
+              {!contraido && <span className="text-truncate">{sec.label}</span>}
+            </span>
+            {!contraido && sec.contador > 0 && (
+              <span className="cliente-portal__counter-pill">{sec.contador}</span>
+            )}
+            {!contraido && sec.pronto && (
+              <span className="cliente-portal__soon-pill">Pronto</span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const renderAccionesFooter = (esMovil: boolean, contraido: boolean) => (
+    <div className="cliente-portal__drawer-footer">
+      {esMovil && (
+        <Link
+          to={slugActivo ? `/${slugActivo}/reservar` : '/reservar'}
+          className="btn-kyrios-agendar w-100 justify-content-center"
+          onClick={() => setMenuMovilAbierto(false)}
+        >
+          <Plus size={16} /> Agendar nueva cita
+        </Link>
+      )}
+
+      {tieneSesionStaff && (
+        <Link
+          to={slugActivo ? `/${slugActivo}/dashboard` : '/dashboard'}
+          className="cliente-portal__drawer-action cliente-portal__drawer-action--staff"
+          onClick={() => setMenuMovilAbierto(false)}
+          title="Ir al Panel Staff"
+          aria-label="Ir al Panel Staff"
+        >
+          <ShieldCheck size={16} className="flex-shrink-0" />
+          {!contraido && <span>Ir al Panel Staff</span>}
+        </Link>
+      )}
+
+      {esMovil && (
+        <Link
+          to={slugActivo ? `/${slugActivo}` : '/'}
+          className="cliente-portal__drawer-action"
+          onClick={() => setMenuMovilAbierto(false)}
+        >
+          <ArrowLeft size={16} />
+          <span>Volver a la barbería</span>
+        </Link>
+      )}
+
+      {esMovil && (
+        <button
+          type="button"
+          className="cliente-portal__drawer-action cliente-portal__drawer-action--danger"
+          onClick={() => {
+            setMenuMovilAbierto(false);
+            void handleCerrarSesion();
+          }}
+          title="Cerrar sesión"
+          aria-label="Cerrar sesión"
+        >
+          <LogOut size={16} className="flex-shrink-0" />
+          {!contraido && <span>Cerrar sesión</span>}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="cliente-portal">
       {/* Fondo y luz ambiental */}
@@ -297,16 +426,28 @@ export default function ClientePortalPage() {
       <div className="cliente-portal__container">
         {/* Barra superior de navegación */}
         <div className="cliente-portal__top-nav">
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+            <button
+              type="button"
+              className="cliente-portal__hamburger-btn d-md-none"
+              onClick={() => setMenuMovilAbierto(true)}
+              aria-label="Abrir menú del portal"
+              aria-expanded={menuMovilAbierto}
+              aria-controls="cliente-portal-drawer"
+            >
+              <Menu size={20} />
+            </button>
             <Link to={slugActivo ? `/${slugActivo}` : '/'} className="cliente-portal__back-link">
-              <ArrowLeft size={16} /> Volver a la barbería
+              <ArrowLeft size={16} />
+              <span className="d-none d-sm-inline">Volver a la barbería</span>
+              <span className="d-inline d-sm-none">Inicio</span>
             </Link>
           </div>
-          <div className="d-flex align-items-center gap-2 gap-sm-3">
+          <div className="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
             {tieneSesionStaff && (
               <Link
                 to={slugActivo ? `/${slugActivo}/dashboard` : '/dashboard'}
-                className="btn btn-sm d-flex align-items-center gap-1"
+                className="btn btn-sm d-none d-md-flex align-items-center gap-1"
                 style={{
                   fontSize: '0.8rem',
                   fontWeight: 600,
@@ -320,11 +461,11 @@ export default function ClientePortalPage() {
                 title="Volver a tu panel de administración (Staff)"
               >
                 <ShieldCheck size={14} />
-                <span className="d-none d-sm-inline">Panel Staff</span>
+                <span>Panel Staff</span>
               </Link>
             )}
             <BrandLogo variant={isDark ? 'white' : 'black'} height={28} alt={effectiveName} />
-            
+
             {/* Toggle de Modo Claro / Modo Oscuro */}
             <button
               type="button"
@@ -333,121 +474,136 @@ export default function ClientePortalPage() {
               title={`Cambiar tema (actual: ${themeLabel})`}
               aria-label={`Cambiar tema (actual: ${themeLabel})`}
             >
-              <ThemeIcon size={17} />
+              {renderIconoTemaCliente(theme)}
             </button>
 
             <button
               type="button"
-              className="cliente-portal__logout-btn"
+              className="cliente-portal__logout-btn d-none d-md-inline-flex"
               onClick={handleCerrarSesion}
               title="Cerrar sesión de cliente"
             >
               <LogOut size={13} />
-              <span className="d-none d-sm-inline">Cerrar sesión</span>
+              <span>Cerrar sesión</span>
             </button>
           </div>
         </div>
 
-        {/* Hero Card del Cliente VIP */}
-        <header className="cliente-portal__hero-card">
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div className="d-flex align-items-center gap-3">
-              <div className="cliente-portal__avatar-vip">{iniciales.toUpperCase()}</div>
-              <div>
-                <div className="d-flex align-items-center gap-2 mb-1">
-                  <span className="cliente-portal__vip-pill">
-                    <Sparkles size={11} /> Mi Cuenta de Cliente
-                  </span>
+        {/* Menú Lateral (Drawer) para vista móvil */}
+        {menuMovilAbierto && (
+          <div className="cliente-portal__drawer-root d-md-none">
+            <button
+              type="button"
+              className="cliente-portal__drawer-backdrop"
+              onClick={() => setMenuMovilAbierto(false)}
+              aria-label="Cerrar menú lateral"
+            />
+            <aside
+              id="cliente-portal-drawer"
+              className="cliente-portal__drawer"
+              aria-label="Menú lateral de cuenta de cliente"
+            >
+              <div className="cliente-portal__drawer-header">
+                <div className="d-flex align-items-center gap-2 min-w-0">
+                  <div className="cliente-portal__drawer-avatar">{iniciales.toUpperCase()}</div>
+                  <div className="min-w-0">
+                    <div className="cliente-portal__drawer-name text-truncate">
+                      {perfil?.nombre || sesion?.nombre} {perfil?.apellido || sesion?.apellido || ''}
+                    </div>
+                    <div className="cliente-portal__drawer-email text-truncate">
+                      {perfil?.email || sesion?.email}
+                    </div>
+                  </div>
                 </div>
-                <h1 className="cliente-portal__hero-name">
-                  {perfil?.nombre || sesion?.nombre} {perfil?.apellido || sesion?.apellido || ''}
-                </h1>
-                <span className="cliente-portal__hero-email">{perfil?.email || sesion?.email}</span>
-                <div>
-                  {perfil?.telefono ? (
-                    <span className="cliente-portal__phone-status cliente-portal__phone-status--active">
-                      <Phone size={12} /> WhatsApp de avisos: {perfil.telefono}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="cliente-portal__phone-status cliente-portal__phone-status--missing border-0 text-start"
-                      onClick={() => setSearchParams({ tab: 'perfil' })}
-                    >
-                      <AlertCircle size={12} /> Sin WhatsApp registrado (haz clic para agregarlo)
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  className="cliente-portal__drawer-close"
+                  onClick={() => setMenuMovilAbierto(false)}
+                  aria-label="Cerrar menú"
+                >
+                  <X size={20} />
+                </button>
               </div>
-            </div>
 
-            <div>
-              <Link
-                to={slugActivo ? `/${slugActivo}/reservar` : '/reservar'}
-                className="btn-kyrios-agendar"
-              >
-                <Plus size={16} /> Agendar nueva cita
-              </Link>
-            </div>
+              {renderMenuNavegacion(false)}
+              {renderAccionesFooter(true, false)}
+            </aside>
           </div>
-        </header>
+        )}
 
-        {/* Pestañas de Navegación con Preparación para Futuras Vistas */}
-        <nav className="cliente-portal__nav-tabs" aria-label="Secciones del portal">
-          <button
-            type="button"
-            className={`cliente-portal__tab-button ${tabActiva === 'citas' ? 'is-active' : ''}`}
-            onClick={() => setSearchParams({ tab: 'citas' })}
+        {/* Layout principal: Sidebar fijo/colapsable en escritorio + contenido */}
+        <div
+          className={`cliente-portal__layout ${sidebarContraido ? 'cliente-portal__layout--collapsed' : ''}`}
+        >
+          <aside
+            className={`cliente-portal__sidebar d-none d-md-flex ${sidebarContraido ? 'cliente-portal__sidebar--collapsed' : ''}`}
+            aria-label="Navegación lateral del portal"
           >
-            <Calendar size={17} /> Mis Citas
-            {proximasCitas.length > 0 && (
-              <span className="cliente-portal__counter-pill">{proximasCitas.length}</span>
+            <div className="cliente-portal__sidebar-top">
+              {!sidebarContraido && (
+                <div className="d-flex align-items-center gap-2 min-w-0">
+                  <div className="cliente-portal__drawer-avatar">{iniciales.toUpperCase()}</div>
+                  <div className="min-w-0">
+                    <div className="cliente-portal__drawer-name text-truncate">
+                      {perfil?.nombre || sesion?.nombre} {perfil?.apellido || sesion?.apellido || ''}
+                    </div>
+                    <div className="cliente-portal__drawer-email text-truncate">
+                      {perfil?.email || sesion?.email}
+                    </div>
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                className="cliente-portal__sidebar-toggle"
+                onClick={() => setSidebarContraido((prev) => !prev)}
+                title={sidebarContraido ? 'Expandir menú lateral' : 'Contraer menú lateral'}
+                aria-label={sidebarContraido ? 'Expandir menú lateral' : 'Contraer menú lateral'}
+                aria-expanded={!sidebarContraido}
+              >
+                {sidebarContraido ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+              </button>
+            </div>
+            {renderMenuNavegacion(sidebarContraido)}
+            {tieneSesionStaff && renderAccionesFooter(false, sidebarContraido)}
+          </aside>
+
+          <main className="cliente-portal__main">
+            {perfil && !perfil.telefono && tabActiva !== 'perfil' && (
+              <div className="mb-3">
+                <button
+                  type="button"
+                  className="cliente-portal__phone-status cliente-portal__phone-status--missing border-0 text-start mt-0"
+                  onClick={() => seleccionarTab('perfil')}
+                >
+                  <AlertCircle size={13} /> Sin WhatsApp registrado para recordatorios (haz clic para agregarlo)
+                </button>
+              </div>
             )}
-          </button>
-
-          <button
-            type="button"
-            className={`cliente-portal__tab-button ${tabActiva === 'perfil' ? 'is-active' : ''}`}
-            onClick={() => setSearchParams({ tab: 'perfil' })}
-          >
-            <User size={17} /> Mi WhatsApp y Contacto
-          </button>
-
-          {/* Futuras Vistas (Preparadas) */}
-          <button
-            type="button"
-            className={`cliente-portal__tab-button ${tabActiva === 'favoritos' ? 'is-active' : ''}`}
-            onClick={() => setSearchParams({ tab: 'favoritos' })}
-          >
-            <Heart size={16} /> Mis Favoritos
-            <span className="cliente-portal__soon-pill">Pronto</span>
-          </button>
-
-          <button
-            type="button"
-            className={`cliente-portal__tab-button ${tabActiva === 'fidelizacion' ? 'is-active' : ''}`}
-            onClick={() => setSearchParams({ tab: 'fidelizacion' })}
-          >
-            <Award size={16} /> Tarjeta de Fidelización
-          </button>
-        </nav>
-
         {/* CONTENIDO PESTAÑA 1: MIS CITAS */}
         {tabActiva === 'citas' && (
           <section aria-labelledby="mis-citas-titulo">
-            <div className="d-flex align-items-center justify-content-between mb-3">
-              <h2 id="mis-citas-titulo" className="h5 fw-bold mb-0">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <h1 id="mis-citas-titulo" className="h4 fw-bold mb-0">
                 Próximas Citas
-              </h2>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5"
-                onClick={() => void refetchReservas()}
-                title="Actualizar listado de citas"
-                style={{ borderRadius: '8px' }}
-              >
-                <RefreshCw size={13} /> Refrescar agenda
-              </button>
+              </h1>
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2"
+                  onClick={() => void refetchReservas()}
+                  title="Actualizar listado de citas"
+                  style={{ borderRadius: '8px' }}
+                >
+                  <RefreshCw size={13} /> Refrescar
+                </button>
+                <Link
+                  to={slugActivo ? `/${slugActivo}/reservar` : '/reservar'}
+                  className="btn-kyrios-agendar btn-sm"
+                >
+                  <Plus size={15} /> Agendar nueva cita
+                </Link>
+              </div>
             </div>
 
             {cargandoReservas && (
@@ -466,15 +622,9 @@ export default function ClientePortalPage() {
               <div className="cliente-portal__empty-state">
                 <CalendarDays size={48} className="opacity-50 mb-3 mx-auto" style={{ color: 'var(--portal-primary)' }} />
                 <h3 className="h5 fw-bold mb-1">No tienes citas próximas agendadas</h3>
-                <p className="small text-muted mb-4" style={{ maxWidth: '420px', margin: '0 auto 1.5rem' }}>
-                  Elige el servicio de tu preferencia y asegura tu turno con tu barbero favorito.
+                <p className="small text-muted mb-0" style={{ maxWidth: '420px', margin: '0 auto' }}>
+                  Elige el servicio de tu preferencia usando el botón <strong>Agendar nueva cita</strong>.
                 </p>
-                <Link
-                  to={slugActivo ? `/${slugActivo}/reservar` : '/reservar'}
-                  className="btn-kyrios-agendar"
-                >
-                  <Plus size={16} /> Ver disponibilidad y agendar
-                </Link>
               </div>
             )}
 
@@ -576,6 +726,15 @@ export default function ClientePortalPage() {
               formatearFecha={formatearFecha}
               formatearPrecio={formatearPrecio}
               mapearEstado={mapearEstado}
+              onVolverAAgendar={(reserva) => {
+                void navigate(slugActivo ? `/${slugActivo}/reservar` : '/reservar', {
+                  state: {
+                    servicioId: reserva.servicio.id,
+                    barberoId: reserva.barbero.id,
+                    paso: 3,
+                  },
+                });
+              }}
             />
           </section>
         )}
@@ -1022,6 +1181,8 @@ export default function ClientePortalPage() {
             )}
           </section>
         )}
+          </main>
+        </div>
       </div>
     </div>
   );

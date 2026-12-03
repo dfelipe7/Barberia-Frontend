@@ -18,6 +18,7 @@ import {
   miPerfilSchema,
   type MiPerfilFormValues,
 } from '../schemas/perfil.schema';
+import { MAX_NOMBRE_APELLIDO, MAX_TELEFONO } from '../../../shared/schemas/comunes.schema';
 
 
 export const MiPerfilPage: React.FC = () => {
@@ -343,6 +344,7 @@ export const MiPerfilPage: React.FC = () => {
                     <input
                       id="nombrePerfil"
                       type="text"
+                      maxLength={MAX_NOMBRE_APELLIDO}
                       className={`form-control ${errorsDatos.nombre ? 'is-invalid' : ''}`}
                       {...registerDatos('nombre')}
                     />
@@ -358,6 +360,7 @@ export const MiPerfilPage: React.FC = () => {
                     <input
                       id="apellidoPerfil"
                       type="text"
+                      maxLength={MAX_NOMBRE_APELLIDO}
                       className={`form-control ${errorsDatos.apellido ? 'is-invalid' : ''}`}
                       {...registerDatos('apellido')}
                     />
@@ -391,6 +394,7 @@ export const MiPerfilPage: React.FC = () => {
                       <input
                         id="telefonoPerfil"
                         type="tel"
+                        maxLength={MAX_TELEFONO}
                         className={`form-control ${errorsDatos.telefono ? 'is-invalid' : ''}`}
                         {...registerDatos('telefono')}
                       />

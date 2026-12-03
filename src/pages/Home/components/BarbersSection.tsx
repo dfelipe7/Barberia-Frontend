@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useBarberosCatalogo, filtrarBarberosConServiciosActivos } from '../../../features/barberos/api/barberos.facade';
 import { useServiciosCatalogo } from '../../../features/servicios/api/servicios.facade';
+import { useMiBarberoPropioId } from '../../../features/reservas/api/reservas.facade';
 import type { BarberoCatalogo } from '../../../features/barberos/types/barberos.types';
 import KyriosSpinner from '../../../shared/ui/KyriosSpinner';
 import BarberCard from './BarberCard';
@@ -16,6 +17,7 @@ export const BarbersSection: React.FC<BarbersSectionProps> = ({
 }) => {
   const { slug } = useParams<{ slug?: string }>();
   const basePrefix = slug ? `/${slug}` : '';
+  const miBarberoId = useMiBarberoPropioId();
   const { data: barberos = [], isLoading: isLoadingBarberos, error, refetch } = useBarberosCatalogo();
   const { data: servicios = [], isLoading: isLoadingServicios } = useServiciosCatalogo();
   const isLoading = isLoadingBarberos || isLoadingServicios;
@@ -117,6 +119,7 @@ export const BarbersSection: React.FC<BarbersSectionProps> = ({
                   <BarberCard
                     barbero={barbero}
                     onReservar={onReservarBarbero}
+                    esMiPerfil={miBarberoId != null && barbero.id === miBarberoId}
                   />
                 </div>
               ))}

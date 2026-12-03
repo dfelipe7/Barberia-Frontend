@@ -2,6 +2,7 @@ export interface FiltroDisponibilidadReservaDTO {
   servicioId: number;
   barberoId: number;
   fecha: string;
+  incluirEnCurso?: boolean;
 }
 
 /** Barbero activo de un servicio; su id es Barbero.id y sirve para disponibilidad. */
@@ -231,6 +232,7 @@ export interface PerfilClienteDTO {
   apellido: string | null;
   email: string | null;
   telefono: string | null;
+  barberoIdPropio?: number | null;
 }
 
 export interface ActualizarPerfilClienteDTO {

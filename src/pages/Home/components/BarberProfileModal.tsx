@@ -1,23 +1,21 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Heart,
   Share2,
   X,
-  Star,
   Scissors,
   Clock,
-  Sparkles,
   Check,
   AlertCircle,
   MapPin,
-  Users,
-  Award,
-  ShieldCheck,
   CalendarCheck,
+  Tag,
 } from 'lucide-react';
 import type { BarberoCatalogo } from '../../../features/barberos/types/barberos.types';
 import type { Servicio } from '../../../features/servicios/types/servicios.types';
 import { useServiciosPorBarbero } from '../../../features/servicios/api/servicios.facade';
+import { useDisponibilidadReserva } from '../../../features/reservas/api/reservas.facade';
+import { hoyISO } from '../../../features/reservas/lib/reservaFechas';
+import { useTenantBrand } from '../../../features/negocio/context/TenantBrandContext';
 import { obtenerUrlFoto } from '../../../shared/lib/obtenerUrlFoto';
 import Modal from '../../../shared/ui/Modal';
 import KyriosSpinner from '../../../shared/ui/KyriosSpinner';
@@ -28,9 +26,10 @@ export interface BarberProfileModalProps {
   onClose: () => void;
   barbero: BarberoCatalogo | null;
   onReservar: (barbero: BarberoCatalogo, servicioId?: number) => void;
+  esMiPerfil?: boolean;
 }
 
-type TabType = 'perfil' | 'servicios' | 'portfolio' | 'resenas';
+type TabType = 'perfil' | 'servicios';
 
 function formatearPrecio(valor: number | string): string {
   const num = typeof valor === 'number' ? valor : Number(valor) || 0;
@@ -41,13 +40,31 @@ function formatearPrecio(valor: number | string): string {
   }).format(num);
 }
 
+function obtenerTextoDisponibilidad(
+  cargando: boolean,
+  totalSlots: number,
+  proximoTurno: string | null,
+  compacto = false,
+): string {
+  if (cargando) {
+    return compacto ? 'Consultando turnos...' : 'Consultando horarios...';
+  }
+  if (totalSlots > 0 && proximoTurno) {
+    return compacto
+      ? `Disponible hoy · ${proximoTurno}`
+      : `Próximo turno: ${proximoTurno} (${totalSlots} disponibles)`;
+  }
+  return compacto ? 'Sin cupos hoy' : 'Sin turnos disponibles hoy';
+}
+
 interface TabServiciosBarberoProps {
   cargando: boolean;
-  error: any;
+  error: unknown;
   servicios: Servicio[];
   barbero: BarberoCatalogo;
   onReservar: (barbero: BarberoCatalogo, servicioId: number) => void;
   onClose: () => void;
+  esMiPerfil?: boolean;
 }
 
 const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
@@ -57,6 +74,7 @@ const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
   barbero,
   onReservar,
   onClose,
+  esMiPerfil = false,
 }) => {
   if (cargando) {
     return (
@@ -97,12 +115,19 @@ const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
         <button
           key={servicio.id}
           type="button"
-          className="barber-modal-service-item barber-modal-service-item--interactive w-100 text-start border-0 bg-transparent p-0"
+          disabled={esMiPerfil}
+          aria-disabled={esMiPerfil}
+          className={`barber-modal-service-item barber-modal-service-item--interactive w-100 text-start border-0 bg-transparent p-0${esMiPerfil ? ' opacity-75' : ''}`}
           onClick={() => {
+            if (esMiPerfil) return;
             onReservar(barbero, servicio.id);
             onClose();
           }}
-          title={`Reservar ${servicio.nombre} con ${nombreCompleto}`}
+          title={
+            esMiPerfil
+              ? 'No puedes agendarte una cita contigo mismo'
+              : `Reservar ${servicio.nombre} con ${nombreCompleto}`
+          }
         >
           <div className="barber-modal-service-main">
             <div className="barber-modal-service-icon">
@@ -126,7 +151,9 @@ const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
 
           <div className="barber-modal-service-side">
             <span className="barber-modal-service-price">{formatearPrecio(servicio.precio)}</span>
-            <span className="barber-modal-service-cta-badge">Elegir</span>
+            <span className="barber-modal-service-cta-badge">
+              {esMiPerfil ? 'Tu perfil' : 'Elegir'}
+            </span>
           </div>
         </button>
       ))}
@@ -134,81 +161,91 @@ const TabServiciosBarbero: React.FC<TabServiciosBarberoProps> = ({
   );
 };
 
-const TabPerfilBarbero: React.FC<{ onVerServicios: () => void }> = ({ onVerServicios }) => (
+interface TabPerfilBarberoProps {
+  cantidadServicios: number;
+  precioMinimo: number | null;
+  totalSlotsHoy: number;
+  proximoTurno: string | null;
+  cargandoDisp: boolean;
+  ubicacionTexto: string;
+  onVerServicios: () => void;
+}
+
+const TabPerfilBarbero: React.FC<TabPerfilBarberoProps> = ({
+  cantidadServicios,
+  precioMinimo,
+  totalSlotsHoy,
+  proximoTurno,
+  cargandoDisp,
+  ubicacionTexto,
+  onVerServicios,
+}) => (
   <div className="barber-modal-perfil-content">
-    {/* Grid de 3 Métricas Destacadas */}
+    {/* Métricas reales del barbero */}
     <div className="barber-modal-stats-grid">
+      <div className="barber-modal-stat-card">
+        <div className="barber-modal-stat-icon-wrap">
+          <Scissors size={18} />
+        </div>
+        <div className="barber-modal-stat-data">
+          <span className="barber-modal-stat-number">{cantidadServicios}</span>
+          <span className="barber-modal-stat-title">
+            {cantidadServicios === 1 ? 'Servicio activo' : 'Servicios activos'}
+          </span>
+        </div>
+      </div>
+
+      <div className="barber-modal-stat-card">
+        <div className="barber-modal-stat-icon-wrap">
+          <Tag size={18} />
+        </div>
+        <div className="barber-modal-stat-data">
+          <span className="barber-modal-stat-number">
+            {precioMinimo !== null ? formatearPrecio(precioMinimo) : '—'}
+          </span>
+          <span className="barber-modal-stat-title">Tarifa desde</span>
+        </div>
+      </div>
+
       <div className="barber-modal-stat-card">
         <div className="barber-modal-stat-icon-wrap">
           <CalendarCheck size={18} />
         </div>
         <div className="barber-modal-stat-data">
-          <span className="barber-modal-stat-number">1,974</span>
-          <span className="barber-modal-stat-title">Citas Realizadas</span>
-        </div>
-      </div>
-
-      <div className="barber-modal-stat-card">
-        <div className="barber-modal-stat-icon-wrap">
-          <Users size={18} />
-        </div>
-        <div className="barber-modal-stat-data">
-          <span className="barber-modal-stat-number">1,361</span>
-          <span className="barber-modal-stat-title">Clientes Satisfechos</span>
-        </div>
-      </div>
-
-      <div className="barber-modal-stat-card">
-        <div className="barber-modal-stat-icon-wrap">
-          <ShieldCheck size={18} />
-        </div>
-        <div className="barber-modal-stat-data">
-          <span className="barber-modal-stat-number">100%</span>
-          <span className="barber-modal-stat-title">Garantía Kyrios</span>
+          <span className="barber-modal-stat-number">
+            {cargandoDisp ? '…' : totalSlotsHoy}
+          </span>
+          <span className="barber-modal-stat-title">Espacios libres hoy</span>
         </div>
       </div>
     </div>
 
-    {/* Franja de Información de Ubicación y Disponibilidad */}
+    {/* Ubicación real del negocio y disponibilidad real de hoy */}
     <div className="barber-modal-info-strip">
       <div className="barber-modal-info-item">
         <div className="barber-modal-info-icon-box">
           <MapPin size={16} />
         </div>
         <div className="barber-modal-info-texts">
-          <span className="barber-modal-info-label">Ubicación de Atención</span>
-          <span className="barber-modal-info-value">Atención presencial en Sede Principal</span>
+          <span className="barber-modal-info-label">Ubicación de atención</span>
+          <span className="barber-modal-info-value">{ubicacionTexto}</span>
         </div>
       </div>
+
       <div className="barber-modal-info-item">
         <div className="barber-modal-info-icon-box">
           <Clock size={16} />
         </div>
         <div className="barber-modal-info-texts">
-          <span className="barber-modal-info-label">Horario Habitual</span>
-          <span className="barber-modal-info-value">Martes a Sábado · 8:00 AM - 7:00 PM</span>
+          <span className="barber-modal-info-label">Disponibilidad hoy</span>
+          <span className="barber-modal-info-value">
+            {obtenerTextoDisponibilidad(cargandoDisp, totalSlotsHoy, proximoTurno)}
+          </span>
         </div>
       </div>
     </div>
 
-    {/* Tarjeta de Biografía y Especialidad */}
-    <div className="barber-modal-bio-card">
-      <div className="barber-modal-bio-header">
-        <div className="barber-modal-bio-title-wrap">
-          <Award size={18} className="barber-modal-bio-gold-icon" />
-          <h4 className="barber-modal-section-title">Trayectoria & Especialidad</h4>
-        </div>
-        <span className="barber-modal-bio-exp-badge">+7 años exp.</span>
-      </div>
-
-      <p className="barber-modal-about">
-        Maestro barbero especializado en cortes clásicos, degradados modernos de máxima
-        precisión (fade), escultura y alineado de barba a navaja tradicional con ritual de
-        toalla caliente y pigmentación capilar avanzada.
-      </p>
-    </div>
-
-    {/* Botón de Acción Principal para ir a Servicios y Reservar */}
+    {/* Acción principal */}
     <div className="barber-modal-perfil-action">
       <button
         type="button"
@@ -222,74 +259,47 @@ const TabPerfilBarbero: React.FC<{ onVerServicios: () => void }> = ({ onVerServi
   </div>
 );
 
-const TabPortfolioBarbero: React.FC<{ fotoUrl?: string | null }> = ({ fotoUrl }) => (
-  <div className="barber-modal-portfolio-grid">
-    <div className="barber-modal-portfolio-item">
-      {fotoUrl ? (
-        <img src={fotoUrl} alt="Corte Fade" className="barber-modal-portfolio-img" />
-      ) : (
-        <Scissors size={24} className="text-secondary" />
-      )}
-    </div>
-    <div className="barber-modal-portfolio-item">
-      <div className="d-flex flex-column align-items-center justify-content-center text-center p-2">
-        <Scissors size={20} className="text-warning mb-1" />
-        <span style={{ fontSize: '0.72rem' }}>Skin Fade</span>
-      </div>
-    </div>
-    <div className="barber-modal-portfolio-item">
-      <div className="d-flex flex-column align-items-center justify-content-center text-center p-2">
-        <Sparkles size={20} className="text-warning mb-1" />
-        <span style={{ fontSize: '0.72rem' }}>Barba Spa</span>
-      </div>
-    </div>
-  </div>
-);
-
-const TabResenasBarbero: React.FC = () => (
-  <div className="mb-4">
-    <div className="barber-modal-review-item">
-      <div className="d-flex align-items-center justify-content-between mb-1">
-        <span className="fw-semibold">Carlos Mendoza</span>
-        <span className="d-flex gap-1 barber-modal-stars">
-          {'★'.repeat(5)}
-        </span>
-      </div>
-      <p className="mb-0 opacity-85 small">
-        “Excelente atención, muy detallista con el degradado y el perfilado. 100% recomendado.”
-      </p>
-    </div>
-
-    <div className="barber-modal-review-item">
-      <div className="d-flex align-items-center justify-content-between mb-1">
-        <span className="fw-semibold">Andrés Restrepo</span>
-        <span className="d-flex gap-1 barber-modal-stars">
-          {'★'.repeat(5)}
-        </span>
-      </div>
-      <p className="mb-0 opacity-85 small">
-        “Puntualidad y técnica de primera. La toalla caliente en la barba es otro nivel.”
-      </p>
-    </div>
-  </div>
-);
-
 export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
   isOpen,
   onClose,
   barbero,
   onReservar,
+  esMiPerfil = false,
 }) => {
-  const [activeTab, setActiveTab] = useState<TabType>('perfil');
-  const [esFavorito, setEsFavorito] = useState(false);
-  const [copiado, setCopiado] = useState(false);
+  const [tabState, setTabState] = useState<{ barberoId: number; tab: TabType } | null>(null);
+  const [copiadoId, setCopiadoId] = useState<number | null>(null);
+  const { nombreNegocio, direccion, ciudad } = useTenantBrand();
+  const fechaHoy = useMemo(() => hoyISO(), []);
 
-  // Consulta dinámica de los servicios asociados al barbero en la base de datos
+  const activeTab: TabType =
+    (tabState?.barberoId === barbero?.id ? tabState?.tab : undefined) ?? 'perfil';
+  const copiado = copiadoId !== null && copiadoId === barbero?.id;
+  const setActiveTab = (tab: TabType) => {
+    if (barbero) {
+      setTabState({ barberoId: barbero.id, tab });
+    }
+  };
+
+  // Servicios reales asignados al barbero
+  const barberoIdActivo = isOpen && barbero ? barbero.id : null;
   const {
     data: servicios = [],
     isLoading: cargandoServicios,
     error: errorServicios,
-  } = useServiciosPorBarbero(isOpen && barbero ? barbero.id : null);
+  } = useServiciosPorBarbero(barberoIdActivo);
+
+  // Disponibilidad real de hoy para el barbero (usando su primer servicio activo)
+  const primerServicioId = servicios[0]?.id;
+  const filtroDisp =
+    barberoIdActivo && primerServicioId
+      ? { barberoId: barberoIdActivo, fecha: fechaHoy, servicioId: primerServicioId }
+      : undefined;
+  const { data: disponibilidadHoy, isLoading: cargandoDisp } = useDisponibilidadReserva(filtroDisp);
+
+  const precioMinimo = useMemo(() => {
+    if (servicios.length === 0) return null;
+    return Math.min(...servicios.map((s) => Number(s.precio) || 0));
+  }, [servicios]);
 
   if (!barbero) return null;
 
@@ -297,12 +307,23 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
   const nombreCompleto = `${barbero.nombre} ${barbero.apellido}`.trim();
   const iniciales = `${barbero.nombre.charAt(0)}${barbero.apellido.charAt(0)}`.toUpperCase();
 
+  const slotsHoy = disponibilidadHoy?.slots ?? [];
+  const totalSlotsHoy = slotsHoy.length;
+  const proximoTurno = slotsHoy[0]?.startTime ?? null;
+
+  const ubicacionSede = [direccion, ciudad].filter(Boolean).join(', ');
+  const textoSede = ubicacionSede ? `${nombreNegocio} · ${ubicacionSede}` : nombreNegocio;
+  const ubicacionTexto = ubicacionSede || nombreNegocio;
+
   const handleShare = async () => {
     try {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(window.location.href);
-        setCopiado(true);
-        setTimeout(() => setCopiado(false), 2200);
+        setCopiadoId(barbero.id);
+        setTimeout(
+          () => setCopiadoId((prev) => (prev === barbero.id ? null : prev)),
+          2200,
+        );
       }
     } catch {
       // noop
@@ -318,23 +339,9 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
       className="barber-profile-dialog"
     >
       <div className="barber-modal-card">
-        {/* Barra superior de acciones (Favorito, Compartir, Cerrar) */}
+        {/* Barra superior de acciones (Compartir, Cerrar) */}
         <div className="barber-modal-topbar">
           <div className="d-flex align-items-center gap-1">
-            <button
-              type="button"
-              className="barber-modal-btn-icon"
-              onClick={() => setEsFavorito((prev) => !prev)}
-              aria-label={esFavorito ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-              title={esFavorito ? 'En tus favoritos' : 'Guardar en favoritos'}
-            >
-              <Heart
-                size={20}
-                color={esFavorito ? '#ef4444' : 'currentColor'}
-                fill={esFavorito ? '#ef4444' : 'none'}
-              />
-            </button>
-
             <button
               type="button"
               className="barber-modal-btn-icon"
@@ -376,27 +383,28 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
           )}
         </div>
 
-        {/* Nombre y Especialidad */}
+        {/* Nombre y Badges reales */}
         <h3 className="barber-modal-name">{nombreCompleto}</h3>
 
         <div className="barber-modal-badges">
           <span className="barber-modal-badge-item barber-modal-badge-role">
-            <Sparkles size={14} />
-            <span>VIP Master Barber</span>
+            <Scissors size={14} />
+            <span>Barbero profesional</span>
           </span>
           <span className="barber-modal-badge-item barber-modal-badge-rating">
-            <Star size={14} fill="var(--home-gold, #c6a875)" color="var(--home-gold, #c6a875)" />
-            <span>4.9</span>
-            <span className="barber-modal-rating-count">(239 reseñas)</span>
+            <Clock size={14} />
+            <span>
+              {obtenerTextoDisponibilidad(cargandoDisp, totalSlotsHoy, proximoTurno, true)}
+            </span>
           </span>
         </div>
 
         <p className="barber-modal-sede">
           <MapPin size={14} className="barber-modal-sede-icon" />
-          <span>Sede Principal · Kyrios Studio Barber</span>
+          <span>{textoSede}</span>
         </p>
 
-        {/* Pills de Navegación (Tabs) */}
+        {/* Pills de Navegación (Tabs reales) */}
         <div className="barber-modal-pills" role="tablist">
           <button
             type="button"
@@ -405,7 +413,7 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
             role="tab"
             aria-selected={activeTab === 'perfil'}
           >
-            Perfil
+            Resumen
           </button>
           <button
             type="button"
@@ -416,32 +424,22 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
           >
             Servicios {servicios.length > 0 ? `(${servicios.length})` : ''}
           </button>
-          <button
-            type="button"
-            className={`barber-modal-pill ${activeTab === 'portfolio' ? 'active' : ''}`}
-            onClick={() => setActiveTab('portfolio')}
-            role="tab"
-            aria-selected={activeTab === 'portfolio'}
-          >
-            Portafolio (3)
-          </button>
-          <button
-            type="button"
-            className={`barber-modal-pill ${activeTab === 'resenas' ? 'active' : ''}`}
-            onClick={() => setActiveTab('resenas')}
-            role="tab"
-            aria-selected={activeTab === 'resenas'}
-          >
-            Reseñas (239)
-          </button>
         </div>
 
-        {/* Tab 1: Perfil */}
+        {/* Tab 1: Resumen real */}
         {activeTab === 'perfil' && (
-          <TabPerfilBarbero onVerServicios={() => setActiveTab('servicios')} />
+          <TabPerfilBarbero
+            cantidadServicios={servicios.length}
+            precioMinimo={precioMinimo}
+            totalSlotsHoy={totalSlotsHoy}
+            proximoTurno={proximoTurno}
+            cargandoDisp={cargandoDisp}
+            ubicacionTexto={ubicacionTexto}
+            onVerServicios={() => setActiveTab('servicios')}
+          />
         )}
 
-        {/* Tab 2: Servicios */}
+        {/* Tab 2: Servicios reales */}
         {activeTab === 'servicios' && (
           <TabServiciosBarbero
             cargando={cargandoServicios}
@@ -450,17 +448,8 @@ export const BarberProfileModal: React.FC<BarberProfileModalProps> = ({
             barbero={barbero}
             onReservar={onReservar}
             onClose={onClose}
+            esMiPerfil={esMiPerfil}
           />
-        )}
-
-        {/* Tab 3: Portfolio */}
-        {activeTab === 'portfolio' && (
-          <TabPortfolioBarbero fotoUrl={fotoUrl} />
-        )}
-
-        {/* Tab 4: Reseñas */}
-        {activeTab === 'resenas' && (
-          <TabResenasBarbero />
         )}
       </div>
     </Modal>

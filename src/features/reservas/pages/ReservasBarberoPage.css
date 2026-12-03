@@ -997,3 +997,52 @@
   }
 }
 
+/* Vista semanal en cuadrícula para barbero */
+.barber-agenda__content--expanded {
+  grid-template-columns: 1fr !important;
+}
+
+.agenda-grid__day-pill {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--surface-card-text);
+}
+
+.agenda-grid__day-pill span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.agenda-grid__day-pill strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+.agenda-grid__day-pill.is-today {
+  background: #ea580c;
+  color: #ffffff;
+}
+
+.agenda-grid__day-pill.is-today span {
+  opacity: 0.95;
+}
+
+.agenda-grid__day-header--today {
+  background: rgba(234, 88, 12, 0.06);
+}
+
+.agenda-grid__day-col--today {
+  background: rgba(234, 88, 12, 0.025);
+}
+

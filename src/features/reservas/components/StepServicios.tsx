@@ -20,6 +20,7 @@ export interface StepServiciosProps {
   readonly onRetryServicios: () => void;
   readonly serviciosActivos: readonly Servicio[];
   readonly servicioId: number | null;
+  readonly ultimoServicioId?: number | null;
   readonly onSelectServicio: (servicio: Servicio) => void;
   readonly formatearPrecio: (valor: number) => string;
   readonly descuentosPorServicio?: ReadonlyMap<number, DescuentoAplicableDTO>;
@@ -40,6 +41,7 @@ export default function StepServicios({
   onRetryServicios,
   serviciosActivos,
   servicioId,
+  ultimoServicioId = null,
   onSelectServicio,
   formatearPrecio,
   descuentosPorServicio,
@@ -211,6 +213,14 @@ export default function StepServicios({
                   <div className="card-body d-flex flex-column p-3">
                     <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
                       <span className="h6 fw-bold mb-0 text-truncate">{servicio.nombre}</span>
+                      {ultimoServicioId === servicio.id && (
+                        <span
+                          className="badge rounded-pill bg-primary-subtle text-primary-emphasis flex-shrink-0"
+                          style={{ fontSize: '0.68rem' }}
+                        >
+                          Tu último corte
+                        </span>
+                      )}
                     </div>
                     <p className="booking-flow__service-description small text-surface-muted flex-grow-1 mb-3">
                       {servicio.descripcion || 'Servicio profesional de barbería con atención de primer nivel.'}

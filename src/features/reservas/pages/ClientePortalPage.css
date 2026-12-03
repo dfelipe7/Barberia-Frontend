@@ -78,7 +78,7 @@
 }
 
 .cliente-portal__container {
-  max-width: 980px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 1.5rem 1.25rem;
   position: relative;
@@ -1195,6 +1195,327 @@
 
   .cliente-fidelizacion__link-form .btn {
     width: 100%;
+  }
+}
+
+/* ── Menú Hamburguesa & Drawer Lateral Móvil ── */
+.cliente-portal__hamburger-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--portal-card-border);
+  background: var(--portal-card-bg);
+  color: var(--portal-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.cliente-portal__hamburger-btn:hover {
+  background: var(--portal-inner-bg);
+  border-color: var(--portal-primary);
+}
+
+.cliente-portal__mobile-bar {
+  margin-bottom: 1.25rem;
+}
+
+.cliente-portal__mobile-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--portal-card-bg);
+  border: 1px solid var(--portal-card-border);
+  color: var(--portal-fg);
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.cliente-portal__mobile-trigger-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--portal-primary);
+  flex-shrink: 0;
+}
+
+.cliente-portal__drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+}
+
+.cliente-portal__drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(3px);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cliente-portal__drawer {
+  position: relative;
+  z-index: 1;
+  width: min(84vw, 320px);
+  max-width: 100%;
+  height: 100dvh;
+  background: var(--portal-card-bg);
+  color: var(--portal-fg);
+  border-right: 1px solid var(--portal-card-border);
+  box-shadow: 12px 0 35px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem 1rem;
+  overflow-y: auto;
+}
+
+.cliente-portal__drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--portal-card-border);
+}
+
+.cliente-portal__drawer-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--portal-primary);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cliente-portal__drawer-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.2;
+}
+
+.cliente-portal__drawer-email {
+  font-size: 0.75rem;
+  color: var(--portal-fg-muted);
+}
+
+.cliente-portal__drawer-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--portal-card-border);
+  background: transparent;
+  color: var(--portal-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cliente-portal__drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 0;
+  flex: 1;
+}
+
+.cliente-portal__drawer-section-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--portal-fg-muted);
+  padding: 0 0.5rem 0.35rem;
+}
+
+.cliente-portal__drawer-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--portal-fg-muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cliente-portal__drawer-item:hover {
+  background: var(--portal-inner-bg);
+  color: var(--portal-fg);
+}
+
+.cliente-portal__drawer-item.is-active {
+  background: var(--portal-inner-bg);
+  border-color: var(--portal-primary);
+  color: var(--portal-fg);
+  font-weight: 700;
+}
+
+.cliente-portal__drawer-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--portal-card-border);
+}
+
+.cliente-portal__drawer-action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--portal-card-border);
+  background: var(--portal-inner-bg);
+  color: var(--portal-fg);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cliente-portal__drawer-action--staff {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.cliente-portal__drawer-action--danger {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+/* ── Layout de 2 Columnas con Menú Lateral en Escritorio ── */
+.cliente-portal__layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  transition: grid-template-columns 0.2s ease;
+}
+
+.cliente-portal__layout--collapsed {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.cliente-portal__sidebar {
+  position: sticky;
+  top: 1.5rem;
+  flex-direction: column;
+  background: var(--portal-card-bg);
+  border: 1px solid var(--portal-card-border);
+  border-radius: 18px;
+  padding: 1rem;
+  box-shadow: var(--portal-card-shadow);
+}
+
+.cliente-portal__sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cliente-portal__sidebar--collapsed .cliente-portal__sidebar-top {
+  justify-content: center;
+}
+
+.cliente-portal__sidebar-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--portal-fg-muted);
+  padding-left: 0.35rem;
+}
+
+.cliente-portal__sidebar-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--portal-card-border);
+  background: var(--portal-inner-bg);
+  color: var(--portal-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.cliente-portal__sidebar-toggle:hover {
+  color: var(--portal-fg);
+  border-color: var(--portal-primary);
+}
+
+.cliente-portal__sidebar--collapsed {
+  padding: 0.85rem 0.5rem;
+}
+
+.cliente-portal__sidebar--collapsed .cliente-portal__drawer-item,
+.cliente-portal__sidebar--collapsed .cliente-portal__drawer-action {
+  justify-content: center;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.cliente-portal__sidebar .cliente-portal__drawer-nav {
+  padding-top: 0.25rem;
+}
+
+.cliente-portal__main {
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .cliente-portal__container {
+    padding: 1rem 0.85rem;
+  }
+
+  .cliente-portal__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .cliente-portal__top-nav {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.9rem;
+    gap: 0.5rem;
+  }
+
+  .cliente-portal__hero-card {
+    padding: 1.15rem;
+    margin-bottom: 1.15rem;
   }
 }
 

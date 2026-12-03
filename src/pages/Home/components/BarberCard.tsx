@@ -7,6 +7,7 @@ import BarberProfileModal from './BarberProfileModal';
 interface BarberCardProps {
   barbero: BarberoCatalogo;
   onReservar: (barbero: BarberoCatalogo, servicioId?: number) => void;
+  esMiPerfil?: boolean;
 }
 
 /**
@@ -42,6 +43,7 @@ const BarberoImg: React.FC<{ src: string; nombreCompleto: string; iniciales: str
 export const BarberCard: React.FC<BarberCardProps> = ({
   barbero,
   onReservar,
+  esMiPerfil = false,
 }) => {
   const [modalAbierto, setModalAbierto] = useState(false);
   const fotoCompleta = obtenerUrlFoto(barbero.fotoUrl);
@@ -115,10 +117,23 @@ export const BarberCard: React.FC<BarberCardProps> = ({
             <button
               type="button"
               className="btn-kyrios-primary kyrios-barber-book-btn"
-              onClick={() => onReservar(barbero)}
-              aria-label={`Reservar con ${nombreCompleto}`}
+              disabled={esMiPerfil}
+              aria-disabled={esMiPerfil}
+              title={
+                esMiPerfil
+                  ? 'No puedes agendarte una cita contigo mismo'
+                  : `Reservar con ${nombreCompleto}`
+              }
+              onClick={() => {
+                if (!esMiPerfil) onReservar(barbero);
+              }}
+              aria-label={
+                esMiPerfil
+                  ? `${nombreCompleto} es tu perfil de barbero`
+                  : `Reservar con ${nombreCompleto}`
+              }
             >
-              Reservar
+              {esMiPerfil ? 'Tu perfil' : 'Reservar'}
             </button>
           </div>
         </div>
@@ -129,6 +144,7 @@ export const BarberCard: React.FC<BarberCardProps> = ({
         onClose={() => setModalAbierto(false)}
         barbero={barbero}
         onReservar={onReservar}
+        esMiPerfil={esMiPerfil}
       />
     </>
   );

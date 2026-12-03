@@ -11,6 +11,7 @@ import UserAvatar from '../../../shared/ui/atoms/UserAvatar';
 import { obtenerUrlFoto } from '../../../shared/lib/obtenerUrlFoto';
 import { useBarberosGestion } from '../../barberos';
 import { servicioSchema, type ServicioFormValues, type ServicioFormInput } from '../schemas/servicio.schema';
+import { MAX_NOMBRE_CATALOGO } from '../../../shared/schemas/comunes.schema';
 import type { Servicio } from '../types/servicios.types';
 import { useConfirm } from '../../../shared/contexts/ConfirmContext';
 import './servicios.css';
@@ -387,6 +388,7 @@ export const ServicioForm: React.FC<ServicioFormProps> = ({
               <input
                 id="nombreServicio"
                 type="text"
+                maxLength={MAX_NOMBRE_CATALOGO}
                 placeholder="Ej. Corte Clásico y Barba"
                 className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
                 {...register('nombre')}
@@ -443,6 +445,7 @@ export const ServicioForm: React.FC<ServicioFormProps> = ({
               </label>
               <textarea
                 id="descripcionServicio"
+                maxLength={500}
                 placeholder="Describe qué incluye el servicio y técnicas utilizadas..."
                 className={`form-control ${errors.descripcion ? 'is-invalid' : ''}`}
                 rows={3}
