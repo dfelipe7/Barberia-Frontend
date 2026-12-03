@@ -57,8 +57,8 @@ export const BarberoConfigModal: React.FC<BarberoConfigModalProps> = ({
       onClose={handleModalClose}
       title={
         admin
-          ? `Asignar Perfil de Barbero a ${admin.nombre}`
-          : 'Convertirme en Barbero'
+          ? `Asignar perfil de colaborador a ${admin.nombre}`
+          : 'Convertirme en colaborador'
       }
       footer={
         <>
@@ -86,7 +86,7 @@ export const BarberoConfigModal: React.FC<BarberoConfigModalProps> = ({
         {error && <div className="alert alert-danger mb-3">{error}</div>}
 
         <p className="text-muted small mb-3">
-          Al habilitar el perfil de barbero, este usuario podrá aparecer en la agenda de
+          Al habilitar el perfil de colaborador, este usuario podrá aparecer en la agenda de
           turnos y recibir comisiones por los servicios realizados.
         </p>
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
 import Spinner from '../../../shared/ui/Spinner';
 import ErrorMessage from '../../../shared/ui/ErrorMessage';
@@ -16,10 +16,13 @@ export const BarberosPage: React.FC = () => {
   const { roles } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { slug } = useParams<{ slug?: string }>();
+  const rutaNuevoBarbero = slug ? `/${slug}/barberos/nuevo` : '/barberos/nuevo';
 
   const esSuperAdmin = roles.includes('SUPERADMIN');
   const esAdministrador = roles.includes('ADMINISTRADOR');
-  const puedeCrearBarbero = esSuperAdmin || esAdministrador;
+  const puedeConsultarGestion = esSuperAdmin || esAdministrador;
+  const puedeCrearBarbero = esSuperAdmin;
 
   // Estado local para búsqueda inmediata (evita lag en input)
   const [filtroNombre, setFiltroNombre] = useState('');
@@ -27,8 +30,8 @@ export const BarberosPage: React.FC = () => {
 
   // Superadmin y Administrador consultan la lista de gestión interna.
   // Barberos y clientes consultan el catálogo público autorizado sin datos sensibles de gestión.
-  const gestionQuery = useBarberosGestion({ estado: 'ACTIVO' }, puedeCrearBarbero);
-  const catalogoQuery = useBarberosCatalogo(!puedeCrearBarbero);
+  const gestionQuery = useBarberosGestion({ estado: 'ACTIVO' }, puedeConsultarGestion);
+  const catalogoQuery = useBarberosCatalogo(!puedeConsultarGestion);
 
   const {
     data: barberosRaw = [],
@@ -36,17 +39,17 @@ export const BarberosPage: React.FC = () => {
     isFetching,
     error,
     refetch,
-  } = puedeCrearBarbero ? gestionQuery : catalogoQuery;
+  } = puedeConsultarGestion ? gestionQuery : catalogoQuery;
 
   const barberos = useMemo(() => {
     if (!barberosRaw) return [];
-    if (puedeCrearBarbero) {
+    if (puedeConsultarGestion) {
       return (barberosRaw as BarberoGestion[]).filter(
         (b) => b.estado === 'ACTIVO' && b.estadoGlobal === 'ACTIVO',
       );
     }
     return barberosRaw as BarberoCatalogo[];
-  }, [barberosRaw, puedeCrearBarbero]);
+  }, [barberosRaw, puedeConsultarGestion]);
 
   const { showToast } = useToastContext();
 
@@ -65,12 +68,12 @@ export const BarberosPage: React.FC = () => {
 
   const renderContenido = () => {
     if (isLoading && barberos.length === 0) {
-      return <Spinner mensaje="Cargando el equipo de barberos..." />;
+      return <Spinner mensaje="Cargando colaboradores..." />;
     }
     if (barberosFiltrados.length === 0) {
       const tituloVacio = debouncedNombre
-        ? `No se encontraron barberos que coincidan con "${debouncedNombre}".`
-        : 'No hay barberos registrados en el catálogo en este momento.';
+        ? 'No se encontraron colaboradores que coincidan con el nombre ingresado.'
+        : 'No hay colaboradores registrados en el catálogo en este momento.';
       return (
         <EmptyState
           title={tituloVacio}
@@ -96,12 +99,12 @@ export const BarberosPage: React.FC = () => {
   return (
     <div className="container-fluid py-2">
       <PageHeader
-        title="Equipo de Barberos"
+        title="Colaboradores"
         subtitle="Conoce a nuestros profesionales especializados y agenda tu corte o servicio."
         actions={
           puedeCrearBarbero ? (
-            <Link to="/barberos/nuevo" className="btn btn-primary w-100 w-sm-auto text-center justify-content-center">
-              + Nuevo Barbero
+            <Link to={rutaNuevoBarbero} className="btn btn-primary w-100 w-sm-auto text-center justify-content-center">
+              + Nuevo colaborador
             </Link>
           ) : undefined
         }
@@ -110,17 +113,17 @@ export const BarberosPage: React.FC = () => {
       {/* Barra de búsqueda debounced */}
       <div className="mb-4" style={{ maxWidth: '440px' }}>
         <SearchInput
-          placeholder="Buscar barbero por nombre..."
+          placeholder="Buscar colaborador por nombre..."
           value={filtroNombre}
           onChange={setFiltroNombre}
           isSearching={filtroNombre !== debouncedNombre}
-          ariaLabel="Buscar barbero por nombre"
+          ariaLabel="Buscar colaborador por nombre"
         />
       </div>
 
       {error && (
         <ErrorMessage
-          message={error.message || 'Error cargando catálogo de barberos.'}
+          message={error.message || 'No se pudo cargar el equipo de colaboradores.'}
           onRetry={refetch}
         />
       )}

@@ -188,6 +188,43 @@ export interface ClienteSesionResponseDTO {
   cliente: ClienteSesionDTO;
 }
 
+export interface TarjetaActualFidelizacionDTO {
+  id: number;
+  ciclo: number;
+  insignias: number;
+  faltan: number;
+}
+
+export interface TarjetaCompletadaFidelizacionDTO {
+  ciclo: number;
+  insignias: number;
+  completadaEn: string | null;
+}
+
+export interface RecompensaFidelizacionDTO {
+  id: number;
+  ciclo: number;
+  descripcion: string;
+  estado: 'DISPONIBLE' | 'CANJEADA' | 'VENCIDA';
+  emitidaEn: string;
+  canjeadaEn: string | null;
+  venceEn?: string | null;
+}
+
+export interface VincularReservaInvitadoDTO {
+  reservaId: number;
+  tokenGestion: string;
+}
+
+export interface TarjetaFidelizacionDTO {
+  clienteId: number;
+  negocioId: number;
+  meta: number;
+  tarjetaActual: TarjetaActualFidelizacionDTO;
+  tarjetasCompletadas: TarjetaCompletadaFidelizacionDTO[];
+  recompensas: RecompensaFidelizacionDTO[];
+}
+
 export interface PerfilClienteDTO {
   id: number;
   nombre: string;

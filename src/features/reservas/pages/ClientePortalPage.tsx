@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Plus,
   RefreshCw,
+  Gift,
   Sparkles,
   Sun,
   Moon,
@@ -29,6 +30,8 @@ import {
   useCancelarMiReserva,
   usePerfilCliente,
   useActualizarPerfilCliente,
+  useTarjetaFidelizacion,
+  useVincularReservaInvitado,
 } from '../api/reservas.facade';
 import { obtenerNegocioSlugActivo } from '../../../shared/lib/http/axios';
 import { mapApiError } from '../../../shared/lib/mapApiError';
@@ -105,6 +108,17 @@ function resolverEtiquetaTemaCliente(theme: string): string {
   return 'Tema del sistema';
 }
 
+function formatearFechaTarjeta(valor: string | null): string {
+  if (!valor) return 'Fecha no disponible';
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return 'Fecha no disponible';
+  return new Intl.DateTimeFormat('es-CO', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(fecha);
+}
+
 function calcularRutaLoginCliente(slugActivo: string): string {
   return slugActivo
     ? `/${slugActivo}/cliente/iniciar-sesion?returnTo=/${slugActivo}/cliente/mi-cuenta`
@@ -154,14 +168,26 @@ export default function ClientePortalPage() {
     data: perfil,
   } = usePerfilCliente(Boolean(sesion));
 
+  const {
+    data: tarjetaFidelizacion,
+    isLoading: cargandoTarjeta,
+    error: errorTarjeta,
+    refetch: refetchTarjeta,
+  } = useTarjetaFidelizacion(Boolean(sesion) && tabActiva === 'fidelizacion');
+
   const cancelarReserva = useCancelarMiReserva();
   const actualizarPerfil = useActualizarPerfilCliente();
+  const vincularReservaInvitado = useVincularReservaInvitado();
 
   // Estado del formulario de perfil
   const [telefonoEditado, setTelefonoEditado] = useState<string | null>(null);
   const telefono = telefonoEditado ?? perfil?.telefono ?? '';
   const [guardadoExitoso, setGuardadoExitoso] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
+  const [idReservaInvitado, setIdReservaInvitado] = useState('');
+  const [tokenReservaInvitado, setTokenReservaInvitado] = useState('');
+  const [errorVincularReserva, setErrorVincularReserva] = useState<string | null>(null);
+  const [reservaVinculada, setReservaVinculada] = useState(false);
 
   const handleCerrarSesion = async () => {
     const aceptado = await confirm({
@@ -192,6 +218,35 @@ export default function ClientePortalPage() {
       setTimeout(() => setGuardadoExitoso(false), 4000);
     } catch (err) {
       setErrorGuardado(mapApiError(err));
+    }
+  };
+
+  const handleVincularReservaInvitado = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorVincularReserva(null);
+    setReservaVinculada(false);
+    const reservaId = Number(idReservaInvitado);
+    if (!Number.isSafeInteger(reservaId) || reservaId <= 0) {
+      setErrorVincularReserva('Escribe un número de reserva válido.');
+      return;
+    }
+    if (!tokenReservaInvitado.trim()) {
+      setErrorVincularReserva('Ingresa el código de gestión que recibiste al reservar.');
+      return;
+    }
+    try {
+      await vincularReservaInvitado.mutateAsync({
+        reservaId,
+        tokenGestion: tokenReservaInvitado.trim(),
+      });
+      setIdReservaInvitado('');
+      setTokenReservaInvitado('');
+      setReservaVinculada(true);
+      void refetchTarjeta();
+    } catch {
+      setErrorVincularReserva(
+        'No pudimos verificar esa reserva. Revisa el número y el código de gestión e inténtalo de nuevo.',
+      );
     }
   };
 
@@ -374,7 +429,6 @@ export default function ClientePortalPage() {
             onClick={() => setSearchParams({ tab: 'fidelizacion' })}
           >
             <Award size={16} /> Tarjeta de Fidelización
-            <span className="cliente-portal__soon-pill">Pronto</span>
           </button>
         </nav>
 
@@ -681,25 +735,291 @@ export default function ClientePortalPage() {
           </section>
         )}
 
-        {/* CONTENIDO PESTAÑA 4: TARJETA DE FIDELIZACIÓN (VISTA PREPARATORIA) */}
+        {/* CONTENIDO PESTAÑA 4: TARJETA DE FIDELIZACIÓN */}
         {tabActiva === 'fidelizacion' && (
           <section aria-labelledby="fidelizacion-titulo">
-            <div className="cliente-portal__empty-state">
-              <Award size={44} className="opacity-50 mb-3 mx-auto" style={{ color: 'var(--portal-primary)' }} />
-              <h2 id="fidelizacion-titulo" className="h5 fw-bold mb-1">
-                Programa de Puntos y Fidelización
-              </h2>
-              <p className="small text-muted mb-4" style={{ maxWidth: '460px', margin: '0 auto 1.5rem' }}>
-                Estamos preparando tu tarjeta de sellos digital. Muy pronto acumularás cortes para canjear servicios gratuitos y beneficios exclusivos en {effectiveName}.
-              </p>
+            <div className="cliente-fidelizacion__heading">
+              <div>
+                <span className="cliente-fidelizacion__eyebrow">Beneficios para ti</span>
+                <h2 id="fidelizacion-titulo" className="h4 fw-bold mb-1">
+                  Tu tarjeta de fidelización
+                </h2>
+                <p className="text-muted mb-0">
+                  Cada cita completada suma una insignia. Al llenar la tarjeta, recibes una recompensa.
+                </p>
+              </div>
               <button
                 type="button"
-                className="btn btn-outline-primary btn-sm"
-                onClick={() => setSearchParams({ tab: 'citas' })}
+                className="cliente-fidelizacion__refresh"
+                onClick={() => void refetchTarjeta()}
+                disabled={cargandoTarjeta}
+                aria-label="Actualizar tarjeta de fidelización"
               >
-                Volver a Mis Citas
+                <RefreshCw size={16} />
+                Actualizar
               </button>
             </div>
+
+            {cargandoTarjeta && (
+              <div className="cliente-portal__empty-state py-5">
+                <KyriosSpinner size="md" mensaje="Cargando tu tarjeta..." />
+              </div>
+            )}
+
+            {errorTarjeta && (
+              <div className="cliente-fidelizacion__error" role="alert">
+                <div>
+                  <strong>No pudimos cargar tu tarjeta</strong>
+                  <p className="mb-0">Intenta de nuevo en unos momentos.</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline-primary btn-sm"
+                  onClick={() => void refetchTarjeta()}
+                >
+                  Reintentar
+                </button>
+              </div>
+            )}
+
+            {!cargandoTarjeta && !errorTarjeta && tarjetaFidelizacion && (
+              <>
+                <section className="cliente-fidelizacion__link-card" aria-labelledby="vincular-reserva-titulo">
+                  <div>
+                    <span className="cliente-fidelizacion__eyebrow">¿Reservaste como invitado?</span>
+                    <h3 id="vincular-reserva-titulo" className="h6 fw-bold mb-1">
+                      Vincula una cita completada a tu tarjeta
+                    </h3>
+                    <p className="small text-muted mb-0">
+                      Necesitamos el número de reserva y el código de gestión para comprobar que te pertenece.
+                    </p>
+                  </div>
+                  <form className="cliente-fidelizacion__link-form" onSubmit={handleVincularReservaInvitado}>
+                    <label className="visually-hidden" htmlFor="reserva-invitado-id">Número de reserva</label>
+                    <input
+                      id="reserva-invitado-id"
+                      className="form-control"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      placeholder="Número de reserva"
+                      value={idReservaInvitado}
+                      onChange={(event) => setIdReservaInvitado(event.target.value)}
+                      disabled={vincularReservaInvitado.isPending}
+                      required
+                    />
+                    <label className="visually-hidden" htmlFor="reserva-invitado-token">Código de gestión</label>
+                    <input
+                      id="reserva-invitado-token"
+                      className="form-control"
+                      type="password"
+                      autoComplete="off"
+                      placeholder="Código de gestión"
+                      value={tokenReservaInvitado}
+                      onChange={(event) => setTokenReservaInvitado(event.target.value)}
+                      disabled={vincularReservaInvitado.isPending}
+                      required
+                    />
+                    <button
+                      className="btn btn-primary"
+                      type="submit"
+                      disabled={vincularReservaInvitado.isPending}
+                    >
+                      {vincularReservaInvitado.isPending ? 'Verificando…' : 'Vincular reserva'}
+                    </button>
+                  </form>
+                  {errorVincularReserva && <p className="cliente-fidelizacion__link-message is-error" role="alert">{errorVincularReserva}</p>}
+                  {reservaVinculada && <p className="cliente-fidelizacion__link-message is-success" role="status">La reserva quedó vinculada y tu tarjeta se actualizó.</p>}
+                </section>
+
+                <article className="cliente-fidelizacion__card">
+                  <div className="cliente-fidelizacion__card-top">
+                    <div>
+                      <span className="cliente-fidelizacion__brand">{effectiveName}</span>
+                      <p className="cliente-fidelizacion__card-caption mb-0">Programa de visitas</p>
+                    </div>
+                    <span className="cliente-fidelizacion__cycle">
+                      Tarjeta {tarjetaFidelizacion.tarjetaActual.ciclo}
+                    </span>
+                  </div>
+
+                  <div className="cliente-fidelizacion__progress-copy">
+                    <div>
+                      <span className="cliente-fidelizacion__progress-count">
+                        {tarjetaFidelizacion.tarjetaActual.insignias}
+                      </span>
+                      <span className="cliente-fidelizacion__progress-total">
+                        {' '}de {tarjetaFidelizacion.meta} insignias
+                      </span>
+                    </div>
+                    <span className="cliente-fidelizacion__remaining">
+                      {tarjetaFidelizacion.tarjetaActual.faltan === 0
+                        ? '¡Tarjeta completada!'
+                        : 'Te faltan ' + tarjetaFidelizacion.tarjetaActual.faltan}
+                    </span>
+                  </div>
+
+                  <div
+                    className="cliente-fidelizacion__stamps"
+                    role="list"
+                    aria-label={
+                      tarjetaFidelizacion.tarjetaActual.insignias +
+                      ' de ' +
+                      tarjetaFidelizacion.meta +
+                      ' insignias acumuladas'
+                    }
+                  >
+                    {Array.from({ length: tarjetaFidelizacion.meta }, (_, indice) => {
+                      const ganada = indice < tarjetaFidelizacion.tarjetaActual.insignias;
+                      return (
+                        <span
+                          key={indice}
+                          className={
+                            'cliente-fidelizacion__stamp' + (ganada ? ' is-earned' : '')
+                          }
+                          role="listitem"
+                          aria-label={
+                            'Insignia ' + (indice + 1) + (ganada ? ', ganada' : ', pendiente')
+                          }
+                        >
+                          <Award size={19} aria-hidden="true" />
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    className="cliente-fidelizacion__progress-track"
+                    role="progressbar"
+                    aria-label="Progreso de la tarjeta"
+                    aria-valuemin={0}
+                    aria-valuemax={tarjetaFidelizacion.meta}
+                    aria-valuenow={tarjetaFidelizacion.tarjetaActual.insignias}
+                  >
+                    <span
+                      className="cliente-fidelizacion__progress-fill"
+                      style={{
+                        width:
+                          Math.min(
+                            100,
+                            Math.round(
+                              (tarjetaFidelizacion.tarjetaActual.insignias /
+                                tarjetaFidelizacion.meta) *
+                                100,
+                            ),
+                          ) + '%',
+                      }}
+                    />
+                  </div>
+                  <p className="cliente-fidelizacion__card-footnote mb-0">
+                    {tarjetaFidelizacion.tarjetaActual.faltan === 0
+                      ? 'Tu recompensa ya está registrada en la sección de beneficios.'
+                      : 'Completa una cita para sumar tu próxima insignia.'}
+                  </p>
+                </article>
+
+                <div className="row g-3 mt-1">
+                  <div className="col-12 col-lg-6">
+                    <section className="cliente-fidelizacion__list-card h-100">
+                      <div className="cliente-fidelizacion__list-heading">
+                        <div className="cliente-fidelizacion__list-icon">
+                          <Award size={18} />
+                        </div>
+                        <div>
+                          <h3 className="h6 fw-bold mb-0">Tarjetas completadas</h3>
+                          <p className="small text-muted mb-0">Tu progreso acumulado</p>
+                        </div>
+                      </div>
+                      {tarjetaFidelizacion.tarjetasCompletadas.length === 0 ? (
+                        <p className="cliente-fidelizacion__list-empty mb-0">
+                          Cuando completes una tarjeta, aparecerá aquí tu historial.
+                        </p>
+                      ) : (
+                        <ul className="cliente-fidelizacion__records">
+                          {tarjetaFidelizacion.tarjetasCompletadas.map((completada) => (
+                            <li key={completada.ciclo}>
+                              <span className="cliente-fidelizacion__record-mark">
+                                <Award size={16} />
+                              </span>
+                              <span className="cliente-fidelizacion__record-copy">
+                                <strong>Tarjeta {completada.ciclo}</strong>
+                                <small>{formatearFechaTarjeta(completada.completadaEn)}</small>
+                              </span>
+                              <span className="cliente-fidelizacion__record-total">
+                                {completada.insignias} insignias
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  </div>
+
+                  <div className="col-12 col-lg-6">
+                    <section className="cliente-fidelizacion__list-card h-100">
+                      <div className="cliente-fidelizacion__list-heading">
+                        <div className="cliente-fidelizacion__list-icon">
+                          <Gift size={18} />
+                        </div>
+                        <div>
+                          <h3 className="h6 fw-bold mb-0">Mis recompensas</h3>
+                          <p className="small text-muted mb-0">Beneficios de tus tarjetas</p>
+                        </div>
+                      </div>
+                      {tarjetaFidelizacion.recompensas.length === 0 ? (
+                        <p className="cliente-fidelizacion__list-empty mb-0">
+                          Al completar una tarjeta, tu recompensa se mostrará aquí.
+                        </p>
+                      ) : (
+                        <ul className="cliente-fidelizacion__records">
+                          {tarjetaFidelizacion.recompensas.map((recompensa) => (
+                            <li key={recompensa.id}>
+                              <span className="cliente-fidelizacion__record-mark">
+                                <Gift size={16} />
+                              </span>
+                              <span className="cliente-fidelizacion__record-copy">
+                                <strong>{recompensa.descripcion}</strong>
+                                <small>
+                                  {recompensa.estado === 'DISPONIBLE'
+                                    ? 'Emitida '
+                                    : recompensa.estado === 'CANJEADA'
+                                      ? 'Canjeada '
+                                      : 'Venció '}
+                                  {formatearFechaTarjeta(
+                                    recompensa.estado === 'CANJEADA'
+                                      ? recompensa.canjeadaEn ?? recompensa.emitidaEn
+                                      : recompensa.estado === 'VENCIDA'
+                                        ? recompensa.venceEn ?? recompensa.emitidaEn
+                                        : recompensa.emitidaEn,
+                                  )}
+                                </small>
+                              </span>
+                              <span
+                                className={
+                                  'cliente-fidelizacion__reward-state' +
+                                  (recompensa.estado === 'DISPONIBLE'
+                                    ? ' is-available'
+                                    : recompensa.estado === 'VENCIDA'
+                                      ? ' is-expired'
+                                      : '')
+                                }
+                              >
+                                {recompensa.estado === 'DISPONIBLE'
+                                  ? 'Disponible'
+                                  : recompensa.estado === 'CANJEADA'
+                                    ? 'Canjeada'
+                                    : 'Vencida'}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  </div>
+                </div>
+              </>
+            )}
           </section>
         )}
       </div>

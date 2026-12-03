@@ -28,10 +28,15 @@ export const RUTAS_RESERVADAS = new Set([
   'barberos',
   'servicios',
   'productos',
+  'descuentos',
+  'fidelizacion',
+  'reportes',
   'whatsapp',
   'administradores',
   'configuracion',
   'cliente',
+  'calificar',
+  'calificaciones',
   'catalogo',
   'reservar',
   'reserva',
@@ -55,6 +60,27 @@ export function obtenerNegocioSlugActivo(): string | null {
   try {
     // 1. Cada pestaña lee EXCLUSIVAMENTE su propia URL (pathname local e independiente)
     const primerSegmento = window.location.pathname.replace(/^\/+/, '').split('/')[0]?.toLowerCase().trim();
+
+    // El enlace de calificación enviado por correo lleva el negocio en query param.
+    if (primerSegmento === 'calificar') {
+      const slugInvitacion = new URLSearchParams(window.location.search)
+        .get('negocio')?.toLowerCase().trim();
+      if (slugInvitacion && /^[a-z0-9-]+$/.test(slugInvitacion) && !RUTAS_RESERVADAS.has(slugInvitacion)) {
+        try {
+          sessionStorage.setItem('tab_negocio_slug', slugInvitacion);
+        } catch {
+          // La consulta seguirá usando el slug de esta URL aunque no haya storage.
+        }
+        return slugInvitacion;
+      }
+      try {
+        sessionStorage.removeItem('tab_negocio_slug');
+      } catch {
+        // Ignorar fallo de almacenamiento.
+      }
+      return null;
+    }
+
     if (primerSegmento && !RUTAS_RESERVADAS.has(primerSegmento)) {
       try {
         sessionStorage.setItem('tab_negocio_slug', primerSegmento);

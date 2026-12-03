@@ -5,6 +5,7 @@ import type {
   CrearReservaDTO,
   FiltroDisponibilidadReservaDTO,
   FiltroReservasAdministrativasDTO,
+  VincularReservaInvitadoDTO,
 } from './reservas.dto';
 import { reservasKeys } from './reservas.keys';
 import { clientesService, reservasService } from './reservas.service';
@@ -24,6 +25,33 @@ export function useMisReservas(enabled: boolean = true) {
     queryFn: reservasService.listarMisReservas,
     enabled: enabled && Boolean(sesion),
     staleTime: 0,
+  });
+}
+
+export function useTarjetaFidelizacion(enabled: boolean = true) {
+  const sesion = clientesService.obtenerSesion();
+  return useQuery({
+    queryKey: reservasKeys.tarjetaFidelizacion(sesion?.id),
+    queryFn: () => {
+      if (!sesion) {
+        throw new Error('Se requiere una sesión de cliente para consultar la tarjeta.');
+      }
+      return clientesService.obtenerTarjetaFidelizacion(sesion.id);
+    },
+    enabled: enabled && Boolean(sesion?.id),
+    staleTime: 30_000,
+  });
+}
+
+export function useVincularReservaInvitado() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (datos: VincularReservaInvitadoDTO) =>
+      clientesService.vincularReservaInvitado(datos),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['clientes', 'fidelizacion'] });
+      void queryClient.invalidateQueries({ queryKey: ['reservas', 'mis-reservas'] });
+    },
   });
 }
 

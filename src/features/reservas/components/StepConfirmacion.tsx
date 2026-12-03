@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import type { Servicio } from '../../servicios/types/servicios.types';
+import type { DescuentoAplicableDTO } from '../../descuentos/api/descuentos.dto';
 import type {
   BarberoDisponibleReservaDTO,
   ClienteSesionDTO,
@@ -42,6 +43,7 @@ export interface StepConfirmacionProps {
   readonly horaSeleccionada: string | null;
   readonly formatearFecha: (fechaIso: string) => string;
   readonly formatearPrecio: (valor: number) => string;
+  readonly descuentoServicio?: DescuentoAplicableDTO | null;
   readonly clienteSesion: ClienteSesionDTO | null;
   readonly nombreInvitado: string;
   readonly setNombreInvitado: (val: string) => void;
@@ -151,7 +153,7 @@ function VoucherGestionInvitado({
           className="btn btn-sm btn-outline-secondary"
           onClick={cambiarBarberoDeInvitado}
         >
-          Cambiar barbero
+          Cambiar colaborador
         </button>
         <button
           type="button"
@@ -279,7 +281,7 @@ function VoucherConfirmado({
               <div className="d-flex align-items-start gap-2.5 p-2 rounded-2 bg-body-tertiary h-100">
                 <UserRound size={18} className="text-primary mt-1 flex-shrink-0" />
                 <div>
-                  <span className="small text-surface-muted d-block">Barbero Asignado</span>
+                  <span className="small text-surface-muted d-block">Colaborador asignado</span>
                   <strong className="d-block">{barberoSeleccionado.nombre} {barberoSeleccionado.apellido}</strong>
                   <span className="small text-surface-muted">Profesional</span>
                 </div>
@@ -314,7 +316,7 @@ function VoucherConfirmado({
           <div className="booking-voucher__price-row d-flex justify-content-between align-items-center py-3 border-top border-bottom mb-4">
             <span className="fw-semibold">Total del servicio</span>
             <span className="h4 fw-bold text-primary mb-0">
-              {formatearPrecio(servicioSeleccionado.precio)}
+              {formatearPrecio(reservaCreada?.servicio.precio ?? servicioSeleccionado.precio)}
             </span>
           </div>
 
@@ -506,6 +508,7 @@ function FormularioRevisionReserva({
   horaSeleccionada,
   formatearFecha,
   formatearPrecio,
+  descuentoServicio,
   clienteSesion,
   nombreInvitado,
   setNombreInvitado,
@@ -520,6 +523,14 @@ function FormularioRevisionReserva({
   modificarInvitado,
 }: Readonly<StepConfirmacionProps>) {
   if (!servicioSeleccionado || !barberoSeleccionado) return null;
+
+  const descuentoPrevisto =
+    descuentoServicio?.aplica && descuentoServicio.precioFinal !== null
+      ? descuentoServicio
+      : null;
+  const precioAConfirmar = descuentoPrevisto
+    ? Number(descuentoPrevisto.precioFinal)
+    : servicioSeleccionado.precio;
 
   const renderSeccionContacto = () => {
     if (clienteSesion) {
@@ -614,7 +625,7 @@ function FormularioRevisionReserva({
               <div className="booking-ticket__row d-flex justify-content-between align-items-center">
                 <div className="d-flex align-items-center gap-2">
                   <UserRound size={16} className="text-surface-muted" />
-                  <span className="text-surface-muted small">Barbero</span>
+                  <span className="text-surface-muted small">Colaborador</span>
                 </div>
                 <span className="fw-semibold">{barberoSeleccionado.nombre} {barberoSeleccionado.apellido}</span>
               </div>
@@ -635,8 +646,18 @@ function FormularioRevisionReserva({
 
             <div className="booking-ticket__total d-flex justify-content-between align-items-center pt-2">
               <span className="fw-bold">Total a pagar</span>
-              <span className="booking-ticket__price h4 fw-bold text-primary mb-0">
-                {formatearPrecio(servicioSeleccionado.precio)}
+              <span className="booking-ticket__price h4 fw-bold text-primary mb-0 text-end">
+                {descuentoPrevisto && (
+                  <span className="d-block small text-success fw-semibold mb-1">
+                    -{descuentoPrevisto.porcentajeAplicado}% para esta fecha
+                  </span>
+                )}
+                {descuentoPrevisto && (
+                  <del className="d-block small text-surface-muted fw-normal">
+                    {formatearPrecio(descuentoPrevisto.precioOriginal)}
+                  </del>
+                )}
+                {formatearPrecio(precioAConfirmar)}
               </span>
             </div>
           </div>

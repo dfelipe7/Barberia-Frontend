@@ -16,4 +16,6 @@ export const reservasKeys = {
   detalleAdministrativo: (id: number | null) => [...reservasKeys.all, 'admin', 'detalle', id] as const,
   perfilCliente: (clienteId?: string | number | null) =>
     ['clientes', 'perfil', clienteId ?? 'actual'] as const,
+  tarjetaFidelizacion: (clienteId?: string | number | null) =>
+    ['clientes', 'fidelizacion', clienteId ?? 'actual'] as const,
 };

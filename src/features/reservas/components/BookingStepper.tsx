@@ -29,10 +29,15 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
 
       <ol className="booking-stepper list-unstyled d-flex justify-content-between mb-0">
         {[
-          { numero: 1, label: 'Servicio', icono: <Scissors size={15} /> },
-          { numero: 2, label: 'Barbero', icono: <UserRound size={15} /> },
-          { numero: 3, label: 'Fecha y hora', icono: <CalendarDays size={15} /> },
-          { numero: 4, label: reservaCreada || reservaModificada ? 'Confirmada' : 'Confirmar', icono: <Check size={15} /> },
+          { numero: 1, label: 'Servicio', labelCorto: 'Servicio', icono: <Scissors size={15} /> },
+          { numero: 2, label: 'Colaborador', labelCorto: 'Equipo', icono: <UserRound size={15} /> },
+          { numero: 3, label: 'Fecha y hora', labelCorto: 'Fecha', icono: <CalendarDays size={15} /> },
+          {
+            numero: 4,
+            label: reservaCreada || reservaModificada ? 'Confirmada' : 'Confirmar',
+            labelCorto: reservaCreada || reservaModificada ? 'Lista' : 'Confirmar',
+            icono: <Check size={15} />,
+          },
         ].map((item) => {
           const pasoItem = item.numero as PasoReserva;
           const estaCompletado =
@@ -82,7 +87,10 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
                     item.icono
                   )}
                 </span>
-                <span className="booking-stepper__label">{item.label}</span>
+                <span className="booking-stepper__label booking-stepper__label--full">{item.label}</span>
+                <span className="booking-stepper__label booking-stepper__label--compact" aria-hidden="true">
+                  {item.labelCorto}
+                </span>
               </button>
             </li>
           );

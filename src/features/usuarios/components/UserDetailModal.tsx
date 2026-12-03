@@ -12,6 +12,7 @@ interface UserDetailModalProps {
 
 export const UserDetailModal: React.FC<UserDetailModalProps> = ({ usuario, onClose }) => {
   if (!usuario) return null;
+  const tipoPerfilVisible = usuario.tipoPerfil.replace(/barbero/gi, 'Colaborador');
 
   return (
     <Modal
@@ -53,7 +54,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({ usuario, onClo
 
       {usuario.porcentajeComision !== undefined && (
         <div className="mb-3">
-          <strong className="text-surface-muted small d-block">Comisión de Barbero:</strong>
+          <strong className="text-surface-muted small d-block">Comisión del colaborador:</strong>
           <span className="fs-6 fw-bold text-success">
             {usuario.porcentajeComision}%
           </span>
@@ -62,7 +63,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({ usuario, onClo
 
       <div className="mb-2">
         <strong className="text-surface-muted small d-block">Tipo de Perfil:</strong>
-        <span className="badge bg-primary fs-6">{usuario.tipoPerfil}</span>
+        <span className="badge bg-primary fs-6">{tipoPerfilVisible}</span>
       </div>
     </Modal>
   );

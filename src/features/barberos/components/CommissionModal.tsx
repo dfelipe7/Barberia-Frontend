@@ -74,7 +74,7 @@ export const CommissionModal: React.FC<CommissionModalProps> = ({
     const resumen = (
       <div className="d-flex flex-column gap-2 small">
         <div>
-          <strong>Barbero:</strong> {barbero.nombre} {barbero.apellido}
+          <strong>Colaborador:</strong> {barbero.nombre} {barbero.apellido}
         </div>
         <div>
           <strong>Comisión anterior:</strong> {anterior}%
@@ -133,7 +133,7 @@ export const CommissionModal: React.FC<CommissionModalProps> = ({
         {error && <div className="alert alert-danger mb-3">{error}</div>}
 
         <p className="text-muted small mb-3">
-          Ajusta el porcentaje de comisión que recibe este barbero por cada servicio
+          Ajusta el porcentaje de comisión que recibe este colaborador por cada servicio
           prestado.
         </p>
 
