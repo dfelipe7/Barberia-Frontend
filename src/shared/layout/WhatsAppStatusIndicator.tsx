@@ -44,7 +44,7 @@ export default function WhatsAppStatusIndicator() {
     return (
       <Link
         to={destino}
-        className="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 header-action-btn"
+        className="btn btn-sm btn-outline-success d-none d-lg-inline-flex align-items-center gap-1 header-action-btn"
         title="WhatsApp conectado (notificaciones automáticas activas)"
         aria-label="WhatsApp conectado"
         style={{ fontSize: '0.825rem' }}
@@ -64,7 +64,7 @@ export default function WhatsAppStatusIndicator() {
   return (
     <Link
       to={destino}
-      className="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 header-action-btn"
+      className="btn btn-sm btn-outline-danger d-none d-lg-inline-flex align-items-center gap-1 header-action-btn"
       title={
         isError
           ? 'Error al verificar WhatsApp. Clic para revisar configuración.'

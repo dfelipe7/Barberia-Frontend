@@ -5,6 +5,8 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarDays, UserRound } from 'lucide-react';
 import { useServiciosCatalogo } from '../../servicios/api/servicios.facade';
 import type { Servicio } from '../../servicios/types/servicios.types';
+import { useEvaluarDescuentosBatch } from '../../descuentos/api/descuentos.facade';
+import type { DescuentoAplicableDTO } from '../../descuentos/api/descuentos.dto';
 import { reservasKeys } from '../api/reservas.keys';
 import {
   useCrearReserva,
@@ -161,6 +163,18 @@ const aFechaISO = (fecha: Date) => {
   return anio + '-' + mes + '-' + dia;
 };
 
+const obtenerFechaActualBogota = () => {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
+    partes.find((parte) => parte.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+};
+
 const convertirFechaLocal = (valor: string) => {
   const [anio, mes, dia] = valor.split('-').map(Number);
   return new Date(anio, mes - 1, dia, 12);
@@ -199,7 +213,7 @@ const formatearPrecio = (valor: number) =>
   new Intl.NumberFormat('es-CO', {
     style: 'currency',
     currency: 'COP',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(valor);
 
 const crearVentanaDisponibilidad = () => {
@@ -636,6 +650,34 @@ export const ReservaClientePage = () => {
   const servicioSeleccionado =
     serviciosActivos.find((servicio) => servicio.id === servicioIdEfectivo) ??
     servicios.find((servicio) => servicio.id === servicioIdEfectivo && servicio.estado === 'ACTIVO');
+  const idsServiciosActivos = useMemo(
+    () => serviciosActivos.map((servicio) => servicio.id),
+    [serviciosActivos],
+  );
+  const fechaActualBogota = useMemo(obtenerFechaActualBogota, []);
+  const fechaEvaluacionServicios = fechaSeleccionada ?? fechaActualBogota;
+  const consultaDescuentosServicios = useEvaluarDescuentosBatch(
+    { servicioIds: idsServiciosActivos, fecha: fechaEvaluacionServicios },
+    paso === 1 && idsServiciosActivos.length > 0,
+  );
+  const descuentosPorServicio = useMemo(
+    () => new Map<number, DescuentoAplicableDTO>(
+      (consultaDescuentosServicios.data?.servicios ?? []).map(
+        (evaluacion) => [evaluacion.elementoId, evaluacion] as const,
+      ),
+    ),
+    [consultaDescuentosServicios.data],
+  );
+  const consultaDescuentoServicio = useEvaluarDescuentosBatch(
+    {
+      servicioIds: servicioSeleccionado ? [servicioSeleccionado.id] : [],
+      fecha: fechaSeleccionada ?? undefined,
+    },
+    paso === 4 && Boolean(servicioSeleccionado && fechaSeleccionada && !reservaCreada)
+  );
+  const evaluacionDescuentoServicio = consultaDescuentoServicio.data?.servicios.find(
+    (evaluacion) => evaluacion.elementoId === servicioSeleccionado?.id
+  ) ?? null;
   const indiceConsultaBarberos = servicios.findIndex(
     (servicio) => servicio.id === servicioSeleccionado?.id,
   );
@@ -1263,6 +1305,10 @@ export const ReservaClientePage = () => {
           ultimoServicioId={ultimoServicioCompletadoId}
           onSelectServicio={cambiarServicio}
           formatearPrecio={formatearPrecio}
+          descuentosPorServicio={descuentosPorServicio}
+          descuentoAplicaEnFechaSeleccionada={Boolean(fechaSeleccionada)}
+          errorDescuentos={consultaDescuentosServicios.isError}
+          onRetryDescuentos={() => void consultaDescuentosServicios.refetch()}
         />
       )}
 
@@ -1333,6 +1379,7 @@ export const ReservaClientePage = () => {
           horaSeleccionada={horaSeleccionada}
           formatearFecha={formatearFecha}
           formatearPrecio={formatearPrecio}
+          descuentoServicio={evaluacionDescuentoServicio}
           clienteSesion={clienteSesion}
           nombreInvitado={nombreInvitado}
           setNombreInvitado={setNombreInvitado}

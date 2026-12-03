@@ -40,7 +40,7 @@ function resolverEtiquetaRolAdmin(admin: AdministradorGestion): string {
     return 'Activar rol de administrador';
   }
   if (admin.esBarbero && admin.estadoBarbero === 'ACTIVO') {
-    return 'Desactivar rol (sigue como barbero)';
+    return 'Desactivar rol (sigue como colaborador)';
   }
   return 'Desactivar rol de administrador';
 }
@@ -227,7 +227,7 @@ export const UserTable: React.FC<UserTableProps> = ({
             <span className="badge bg-warning text-dark">ADMINISTRADOR</span>
           )}
           {admin.esBarbero && (
-            <span className="badge bg-info text-dark">BARBERO</span>
+            <span className="badge bg-info text-dark">COLABORADOR</span>
           )}
         </div>
       ),
@@ -325,7 +325,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                 )}
                 {admin.esBarbero && (
                   <span className="badge bg-info text-dark" style={{ fontSize: '0.7rem' }}>
-                    BARBERO
+                    COLABORADOR
                   </span>
                 )}
               </div>

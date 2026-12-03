@@ -12,6 +12,9 @@ import {
   Percent,
   MessageSquare,
   Settings,
+  TrendingUp,
+  Star,
+  Gift,
   ChevronLeft,
   ChevronRight,
   X,
@@ -168,7 +171,7 @@ export default function Sidebar() {
       items: [
         {
           to: `${basePrefix}/barberos`,
-          label: 'Barberos',
+          label: 'Colaboradores',
           icon: Scissors,
           permiso: esSuperAdmin || esAdministrador || esBarbero,
         },
@@ -212,6 +215,24 @@ export default function Sidebar() {
           to: `${basePrefix}/descuentos`,
           label: 'Descuentos',
           icon: Percent,
+          permiso: esSuperAdmin || esAdministrador,
+        },
+        {
+          to: `${basePrefix}/fidelizacion/recompensas`,
+          label: 'Fidelización',
+          icon: Gift,
+          permiso: esSuperAdmin || esAdministrador || esBarbero,
+        },
+        {
+          to: `${basePrefix}/reportes`,
+          label: 'Reportes',
+          icon: TrendingUp,
+          permiso: esSuperAdmin || esAdministrador || esBarbero,
+        },
+        {
+          to: `${basePrefix}/calificaciones`,
+          label: 'Calificaciones',
+          icon: Star,
           permiso: esSuperAdmin || esAdministrador,
         },
         {

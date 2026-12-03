@@ -23,6 +23,8 @@ import type {
   ReservaAdministrativaDTO,
   ReservaAccionDTO,
   ReservaModificadaDTO,
+  TarjetaFidelizacionDTO,
+  VincularReservaInvitadoDTO,
 } from './reservas.dto';
 
 const TOKEN_INVITADO_PREFIX = 'reserva_invitado_gestion_';
@@ -170,6 +172,27 @@ export const clientesService = {
 
   async obtenerPerfil(): Promise<PerfilClienteDTO> {
     const response = await reservasApiClient.get<PerfilClienteDTO>('/auth/clientes/perfil');
+    return response.data;
+  },
+
+  async obtenerTarjetaFidelizacion(clienteId: number): Promise<TarjetaFidelizacionDTO> {
+    const response = await reservasApiClient.get<TarjetaFidelizacionDTO>(
+      '/fidelizacion/tarjetas/' + clienteId,
+    );
+    return response.data;
+  },
+
+  /**
+   * Vincula una reserva de invitado tras verificar su token de gestión.
+   * Contrato frontend propuesto: POST /fidelizacion/reservas-invitado/vincular.
+   */
+  async vincularReservaInvitado(
+    datos: VincularReservaInvitadoDTO,
+  ): Promise<TarjetaFidelizacionDTO> {
+    const response = await reservasApiClient.post<TarjetaFidelizacionDTO>(
+      '/fidelizacion/reservas-invitado/vincular',
+      datos,
+    );
     return response.data;
   },
 

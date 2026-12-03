@@ -1,5 +1,7 @@
 import { Check, Clock3, Scissors, UserRound } from 'lucide-react';
 import type { Servicio } from '../../servicios/types/servicios.types';
+import type { DescuentoAplicableDTO } from '../../descuentos/api/descuentos.dto';
+import DiscountSchedule from '../../../pages/Home/components/DiscountSchedule';
 import type { BarberoDisponibleReservaDTO } from '../api/reservas.dto';
 import { obtenerUrlFoto } from '../../../shared/lib/obtenerUrlFoto';
 import { mapApiError } from '../../../shared/lib/mapApiError';
@@ -21,6 +23,10 @@ export interface StepServiciosProps {
   readonly ultimoServicioId?: number | null;
   readonly onSelectServicio: (servicio: Servicio) => void;
   readonly formatearPrecio: (valor: number) => string;
+  readonly descuentosPorServicio?: ReadonlyMap<number, DescuentoAplicableDTO>;
+  readonly descuentoAplicaEnFechaSeleccionada?: boolean;
+  readonly errorDescuentos?: boolean;
+  readonly onRetryDescuentos?: () => void;
 }
 
 export default function StepServicios({
@@ -38,6 +44,10 @@ export default function StepServicios({
   ultimoServicioId = null,
   onSelectServicio,
   formatearPrecio,
+  descuentosPorServicio,
+  descuentoAplicaEnFechaSeleccionada = false,
+  errorDescuentos = false,
+  onRetryDescuentos,
 }: Readonly<StepServiciosProps>) {
   return (
     <section aria-labelledby="seleccionar-servicio-titulo" className="booking-section">
@@ -53,12 +63,23 @@ export default function StepServicios({
         </p>
       </div>
 
+      {errorDescuentos && (
+        <div className="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2" role="status">
+          <span>No fue posible cargar las promociones. Intenta actualizar la información.</span>
+          {onRetryDescuentos && (
+            <button type="button" className="btn btn-sm btn-outline-warning" onClick={onRetryDescuentos}>
+              Reintentar
+            </button>
+          )}
+        </div>
+      )}
+
       {barberoFijo && (
         <div className="booking-fixed-banner alert d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
           <div className="d-flex align-items-center gap-2">
             <UserRound size={18} className="text-primary flex-shrink-0" />
             <span>
-              Reservando con <strong>{barberoFijo.nombre} {barberoFijo.apellido}</strong>. Mostrando los servicios que este barbero realiza.
+              Reservando con <strong>{barberoFijo.nombre} {barberoFijo.apellido}</strong>. Mostrando los servicios que realiza.
             </span>
           </div>
           <button
@@ -75,14 +96,14 @@ export default function StepServicios({
         <output className="d-flex justify-content-center py-5 w-100">
           <KyriosSpinner
             size="md"
-            mensaje={cargandoServiciosDelBarbero ? 'Buscando servicios del barbero...' : 'Cargando servicios...'}
+            mensaje={cargandoServiciosDelBarbero ? 'Buscando servicios del colaborador...' : 'Cargando servicios...'}
           />
         </output>
       )}
 
       {erroresServiciosDelBarbero && (
         <div className="alert alert-warning">
-          <ErrorMessage message="No fue posible consultar qué servicios ofrece este barbero." />
+          <ErrorMessage message="No fue posible consultar los servicios del colaborador." />
           <button
             type="button"
             className="btn btn-sm btn-outline-warning mt-2"
@@ -119,6 +140,10 @@ export default function StepServicios({
           {serviciosActivos.map((servicio) => {
             const foto = obtenerUrlFoto(servicio.fotoUrl);
             const seleccionado = servicio.id === servicioId;
+            const evaluacionDescuento = descuentosPorServicio?.get(servicio.id);
+            const descuentoAplicado = Boolean(
+              evaluacionDescuento?.aplica && evaluacionDescuento.precioFinal !== null,
+            );
             return (
               <div className="col-12 col-sm-6 col-lg-4" key={servicio.id}>
                 <button
@@ -200,10 +225,22 @@ export default function StepServicios({
                     <p className="booking-flow__service-description small text-surface-muted flex-grow-1 mb-3">
                       {servicio.descripcion || 'Servicio profesional de barbería con atención de primer nivel.'}
                     </p>
+                    <DiscountSchedule
+                      evaluacion={evaluacionDescuento}
+                      aplicaLabel={descuentoAplicaEnFechaSeleccionada ? 'Aplica en la fecha elegida' : undefined}
+                      noAplicaLabel={descuentoAplicaEnFechaSeleccionada ? 'No aplica en la fecha elegida' : undefined}
+                    />
                     <div className="d-flex align-items-center justify-content-between pt-2 border-top mt-auto">
                       <span className="small text-surface-muted">Precio</span>
-                      <span className="booking-card__price fw-bold text-primary">
-                        {formatearPrecio(servicio.precio)}
+                      <span className="booking-card__price fw-bold text-primary text-end">
+                        {descuentoAplicado ? (
+                          <span className="d-inline-flex flex-column align-items-end">
+                            <del className="small text-surface-muted fw-normal">
+                              {formatearPrecio(servicio.precio)}
+                            </del>
+                            <strong>{formatearPrecio(Number(evaluacionDescuento?.precioFinal))}</strong>
+                          </span>
+                        ) : formatearPrecio(servicio.precio)}
                       </span>
                     </div>
                   </div>

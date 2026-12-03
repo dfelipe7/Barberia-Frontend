@@ -178,7 +178,7 @@ const BrandSidePanel: React.FC<BrandSidePanelProps> = ({ esModoCliente, effectiv
           <p className="auth-split__brand-subtitle">
             {esModoCliente
               ? 'Disfruta de una atención personalizada en cada visita. Gestiona tus reservas con facilidad y sin perder tus enlaces.'
-              : 'Herramienta exclusiva para superadministradores, gerentes y barberos del equipo. Administra tu flujo de trabajo diario.'}
+              : 'Herramienta exclusiva para superadministradores y administradores. Coordina el trabajo del equipo desde un solo lugar.'}
           </p>
 
           <div className="auth-split__perks">
@@ -294,7 +294,7 @@ const LoginHeaderPanel: React.FC<LoginHeaderPanelProps> = ({ esModoCliente }) =>
           </>
         ) : (
           <>
-            <ShieldCheck size={13} /> Acceso al Equipo y Barberos
+            <ShieldCheck size={13} /> Acceso al equipo de colaboradores
           </>
         )}
       </span>
@@ -582,17 +582,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ modoInicial }) => {
               </div>
             )}
 
-            <div className="auth-split__security-note">
-              <ShieldCheck
-                size={14}
-                className={esModoCliente ? 'text-success' : 'text-info'}
-              />
-              <span>
-                {esModoCliente
-                  ? 'Autenticación oficial y cifrada con Google OAuth 2.0'
-                  : 'Acceso restringido · Validación RBAC por roles'}
-              </span>
-            </div>
           </div>
         </div>
       </main>

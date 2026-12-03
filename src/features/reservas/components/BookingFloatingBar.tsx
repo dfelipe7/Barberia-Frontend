@@ -63,7 +63,12 @@ export const BookingFloatingBar: React.FC<BookingFloatingBarProps> = ({
               onClick={continuarDesdeServicio}
               icon={<ChevronRight size={18} />}
             >
-              {barberoFijoId ? 'Elegir fecha y hora' : 'Elegir barbero'}
+              <span className="booking-floating-bar__btn-label--full">
+                {barberoFijoId ? 'Elegir fecha y hora' : 'Elegir colaborador'}
+              </span>
+              <span className="booking-floating-bar__btn-label--compact">
+                {barberoFijoId ? 'Elegir horario' : 'Continuar'}
+              </span>
             </Button>
           </div>
         </aside>
@@ -73,14 +78,14 @@ export const BookingFloatingBar: React.FC<BookingFloatingBarProps> = ({
         <aside className="booking-floating-bar" aria-label="Resumen y avance">
           <div className="booking-floating-bar__content">
             <div className="booking-floating-bar__info">
-              <span className="booking-floating-bar__tag">Paso 2 · Barbero</span>
+              <span className="booking-floating-bar__tag">Paso 2 · Colaborador</span>
               <div className="d-flex align-items-center gap-2 flex-wrap">
                 <strong className="booking-floating-bar__title">
                   {servicioSeleccionado?.nombre}
                 </strong>
                 <span className="text-surface-muted">·</span>
                 <span className="text-primary fw-semibold">
-                  {barberoSeleccionado ? `${barberoSeleccionado.nombre} ${barberoSeleccionado.apellido}` : 'Elige tu barbero'}
+                  {barberoSeleccionado ? `${barberoSeleccionado.nombre} ${barberoSeleccionado.apellido}` : 'Elige un colaborador'}
                 </span>
               </div>
             </div>
@@ -92,7 +97,8 @@ export const BookingFloatingBar: React.FC<BookingFloatingBarProps> = ({
               onClick={continuarDesdeBarbero}
               icon={<ChevronRight size={18} />}
             >
-              Elegir fecha y hora
+              <span className="booking-floating-bar__btn-label--full">Elegir fecha y hora</span>
+              <span className="booking-floating-bar__btn-label--compact">Elegir horario</span>
             </Button>
           </div>
         </aside>
@@ -123,7 +129,8 @@ export const BookingFloatingBar: React.FC<BookingFloatingBarProps> = ({
               onClick={() => irAPaso(4)}
               icon={<ChevronRight size={18} />}
             >
-              Continuar al resumen
+              <span className="booking-floating-bar__btn-label--full">Continuar al resumen</span>
+              <span className="booking-floating-bar__btn-label--compact">Ver resumen</span>
             </Button>
           </div>
         </aside>

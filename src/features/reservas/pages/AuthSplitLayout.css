@@ -324,13 +324,13 @@
 
 /* Google Login Card Container */
 .auth-split__action-card {
-  background: rgba(24, 24, 27, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  border: 0;
   border-radius: 1.25rem;
-  padding: 1.75rem 1.5rem;
-  margin-bottom: 1.75rem;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(16px);
+  padding: 1rem 0;
+  margin-bottom: 1.25rem;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .auth-split__google-wrap {
@@ -455,9 +455,9 @@
 
 [data-theme="light"] .auth-split__action-card,
 [data-bs-theme="light"] .auth-split__action-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 [data-theme="light"] .auth-split__security-note,

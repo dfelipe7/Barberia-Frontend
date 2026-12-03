@@ -34,7 +34,7 @@ const SHORTCUTS_OPERATIVOS: ShortcutItem[] = [
         color: '#0071BC',
     },
     {
-        label: 'Barberos',
+        label: 'Colaboradores',
         descripcion: 'Consulta y administra el equipo de profesionales.',
         to: '/barberos',
         icon: Scissors,

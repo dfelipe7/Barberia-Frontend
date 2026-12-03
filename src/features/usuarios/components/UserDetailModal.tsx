@@ -25,7 +25,6 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({ usuario, onClo
   const [copiadoUsuarioId, setCopiadoUsuarioId] = useState<number | null>(null);
 
   if (!usuario) return null;
-
   const copiado = copiadoUsuarioId === usuario.id;
 
   const tieneRolAdmin =
@@ -96,7 +95,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({ usuario, onClo
             {tieneRolBarbero && (
               <span className="user-detail-modal__role-pill">
                 <Scissors size={13} aria-hidden="true" />
-                Barbero
+                Colaborador
               </span>
             )}
           </div>
@@ -144,7 +143,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({ usuario, onClo
                 <Percent size={18} />
               </div>
               <div className="user-detail-modal__row-body">
-                <span className="user-detail-modal__label">Comisión de barbero</span>
+                <span className="user-detail-modal__label">Comisión del colaborador</span>
                 <span className="user-detail-modal__value fw-bold text-success">
                   {usuario.porcentajeComision}% por servicio
                 </span>
@@ -167,7 +166,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({ usuario, onClo
                 )}
                 {usuario.estadoBarbero && (
                   <div className="user-detail-modal__role-card">
-                    <span>Barbero</span>
+                    <span>Colaborador</span>
                     <StatusBadge estado={usuario.estadoBarbero} tone="role" />
                   </div>
                 )}

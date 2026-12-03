@@ -51,6 +51,7 @@ export function useBarberosGestion(
     enabled,
     placeholderData: (prev) => prev,
     staleTime: 30_000,
+    refetchOnMount: 'always',
   });
 }
 
@@ -62,9 +63,17 @@ export function useCrearBarbero() {
 
   return useMutation({
     mutationFn: (datos: CrearBarberoDTO) => barberosService.crearBarbero(datos),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: barberosKeys.catalogo() });
-      void queryClient.invalidateQueries({ queryKey: barberosKeys.gestion() });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: barberosKeys.catalogo(),
+          refetchType: 'all',
+        }),
+        queryClient.invalidateQueries({
+          queryKey: barberosKeys.gestion(),
+          refetchType: 'all',
+        }),
+      ]);
     },
   });
 }

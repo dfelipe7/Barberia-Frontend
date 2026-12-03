@@ -8,6 +8,7 @@ import HomePage from './pages/Home/HomePage';
 import ReservaClientePage from './features/reservas/pages/ReservaClientePage';
 import ReservaGestionInvitadoPage from './features/reservas/pages/ReservaGestionInvitadoPage';
 import ClientePortalPage from './features/reservas/pages/ClientePortalPage';
+import CalificarServicioPage from './features/calificaciones/pages/CalificarServicioPage';
 import SinAcceso from './pages/SinAcceso/SinAcceso';
 import LoginPage from './pages/Login/LoginPage';
 import PlataformaHubPage from './pages/Plataforma/PlataformaHubPage';
@@ -79,6 +80,8 @@ function App() {
         <Route path="/:slug/cliente/registro" element={<LoginPage modoInicial="cliente" />} />
         <Route path="/:slug/cliente/iniciar-sesion" element={<LoginPage modoInicial="cliente" />} />
         <Route path="/:slug/cliente/mi-cuenta" element={<ClientePortalPage />} />
+        <Route path="/:slug/calificar" element={<CalificarServicioPage />} />
+        <Route path="/calificar" element={<CalificarServicioPage />} />
         <Route
           path="/:slug/catalogo/servicios"
           element={

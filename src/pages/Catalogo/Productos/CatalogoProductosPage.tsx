@@ -3,6 +3,8 @@ import { Link, useSearchParams, useParams } from 'react-router-dom';
 import { Package } from 'lucide-react';
 import '../../Home/home.css';
 import { useProductosCatalogo } from '../../../features/productos/api/productos.facade';
+import { useEvaluarDescuentosBatch } from '../../../features/descuentos/api/descuentos.facade';
+import type { DescuentoAplicableDTO } from '../../../features/descuentos/api/descuentos.dto';
 import type { ProductoCatalogoDTO } from '../../../features/productos/api/productos.dto';
 import HomeNavbar from '../../Home/components/HomeNavbar';
 import HomeFooter from '../../Home/components/HomeFooter';
@@ -63,6 +65,17 @@ export const CatalogoProductosPage: React.FC = () => {
   }, [debouncedQuery, setSearchParams, searchParams]);
 
   const { data: productos = [], isLoading, error, refetch } = useProductosCatalogo();
+  const idsProductos = useMemo(() => productos.map((producto) => producto.id), [productos]);
+  const { data: evaluacionesDescuento } = useEvaluarDescuentosBatch(
+    { productoIds: idsProductos },
+    idsProductos.length > 0
+  );
+  const descuentosPorProducto = useMemo(
+    () => new Map<number, DescuentoAplicableDTO>(
+      (evaluacionesDescuento?.productos ?? []).map((evaluacion) => [evaluacion.elementoId, evaluacion] as const)
+    ),
+    [evaluacionesDescuento]
+  );
   const productosFiltrados = useMemo(
     () => filtrarProductos(productos, debouncedQuery),
     [productos, debouncedQuery]
@@ -183,7 +196,7 @@ export const CatalogoProductosPage: React.FC = () => {
                 <div className="row g-3 g-lg-4">
                   {productosFiltrados.map((producto) => (
                     <div key={producto.id} className="col-12 col-md-6 col-lg-4">
-                      <ProductCard producto={producto} />
+                      <ProductCard producto={producto} evaluacionDescuento={descuentosPorProducto.get(producto.id)} />
                     </div>
                   ))}
                 </div>
