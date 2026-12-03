@@ -4,13 +4,14 @@ import apiClient, { RUTAS_RESERVADAS, obtenerNegocioSlugActivo } from './axios';
 describe('Utilidades de Axios y Resolución Multitenant (axios.ts)', () => {
   const originalLocation = window.location;
 
-  function mockLocation(pathname: string) {
+  function mockLocation(pathname: string, search = '') {
     Object.defineProperty(window, 'location', {
       value: {
         ...originalLocation,
         origin: 'http://localhost',
-        href: `http://localhost${pathname}`,
+        href: `http://localhost${pathname}${search}`,
         pathname,
+        search,
       },
       writable: true,
       configurable: true,
@@ -74,6 +75,24 @@ describe('Utilidades de Axios y Resolución Multitenant (axios.ts)', () => {
     it('debe retornar null si ninguna fuente proporciona un slug válido', () => {
       mockLocation('/login');
 
+      expect(obtenerNegocioSlugActivo()).toBeNull();
+    });
+
+    it('resuelve y guarda el negocio indicado por un enlace de calificación', () => {
+      mockLocation('/calificar', '?negocio=Barberia-Elite');
+
+      expect(obtenerNegocioSlugActivo()).toBe('barberia-elite');
+      expect(sessionStorage.getItem('tab_negocio_slug')).toBe('barberia-elite');
+    });
+
+    it('rechaza slugs inválidos o reservados en enlaces de calificación', () => {
+      mockLocation('/calificar', '?negocio=reservas');
+      sessionStorage.setItem('tab_negocio_slug', 'barberia-anterior');
+
+      expect(obtenerNegocioSlugActivo()).toBeNull();
+      expect(sessionStorage.getItem('tab_negocio_slug')).toBeNull();
+
+      mockLocation('/calificar', '?negocio=barberia_invalida');
       expect(obtenerNegocioSlugActivo()).toBeNull();
     });
   });

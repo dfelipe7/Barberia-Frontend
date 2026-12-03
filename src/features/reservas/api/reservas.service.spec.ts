@@ -102,6 +102,23 @@ describe('reservas.service', () => {
       expect(perfilRes.nombre).toBe('Ana');
     });
 
+    it('consulta la tarjeta y vincula una reserva de invitado', async () => {
+      const tarjeta = { tarjetaActual: { ciclo: 1, insignias: 2 } };
+      mockReservasClient.get.mockResolvedValueOnce({ data: tarjeta });
+
+      await expect(clientesService.obtenerTarjetaFidelizacion(7)).resolves.toEqual(tarjeta);
+      expect(mockReservasClient.get).toHaveBeenCalledWith('/fidelizacion/tarjetas/7');
+
+      const datos = { reservaId: 19, tokenGestion: 'gestion-segura' };
+      mockReservasClient.post.mockResolvedValueOnce({ data: tarjeta });
+
+      await expect(clientesService.vincularReservaInvitado(datos)).resolves.toEqual(tarjeta);
+      expect(mockReservasClient.post).toHaveBeenCalledWith(
+        '/fidelizacion/reservas-invitado/vincular',
+        datos,
+      );
+    });
+
     it('actualizarPerfil actualiza y sincroniza sesion local si existe', async () => {
       clientesService.guardarSesion({
         accessToken: 'old-token',
