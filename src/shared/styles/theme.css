@@ -1022,6 +1022,10 @@ a.btn:focus-visible {
 }
 
 .sidebar-nav-icon {
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  max-width: none;
   flex-shrink: 0;
   transition: color 150ms ease, transform 150ms ease;
 }

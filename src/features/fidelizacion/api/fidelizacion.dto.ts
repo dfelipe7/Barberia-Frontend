@@ -1,4 +1,9 @@
-import type { RecompensaFidelizacionDTO } from '../../reservas/api/reservas.dto';
+import type {
+  HitoFidelizacionDTO,
+  RecompensaFidelizacionDTO,
+  TarjetaActualFidelizacionDTO,
+  TarjetaCompletadaFidelizacionDTO,
+} from '../../reservas/api/reservas.dto';
 
 export interface ClienteRecompensasDTO {
   cliente: {
@@ -6,6 +11,15 @@ export interface ClienteRecompensasDTO {
     nombre: string;
     apellido?: string | null;
     telefono?: string | null;
+    email?: string | null;
   };
+  meta?: number;
+  tarjetaActual?: TarjetaActualFidelizacionDTO;
+  tarjetasCompletadas?: TarjetaCompletadaFidelizacionDTO[];
   recompensas: RecompensaFidelizacionDTO[];
+}
+
+export interface ConfiguracionFidelizacionDTO {
+  meta: number;
+  hitos: HitoFidelizacionDTO[];
 }

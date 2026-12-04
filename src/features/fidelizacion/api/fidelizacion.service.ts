@@ -1,15 +1,34 @@
 import apiClient from '../../../shared/lib/http/axios';
 import type { RecompensaFidelizacionDTO } from '../../reservas/api/reservas.dto';
-import type { ClienteRecompensasDTO } from './fidelizacion.dto';
+import type {
+  ClienteRecompensasDTO,
+  ConfiguracionFidelizacionDTO,
+} from './fidelizacion.dto';
 
 /**
- * Contrato esperado para HE-11-HU-05. El backend debe restringir las acciones
- * al personal autorizado y al negocio activo.
+ * Contrato de gestión y canje de fidelización (HE-11).
  */
 export const fidelizacionService = {
-  async buscarRecompensasPorTelefono(telefono: string): Promise<ClienteRecompensasDTO> {
+  async obtenerConfiguracion(): Promise<ConfiguracionFidelizacionDTO> {
+    const response = await apiClient.get<ConfiguracionFidelizacionDTO>(
+      '/fidelizacion/configuracion',
+    );
+    return response.data;
+  },
+
+  async guardarConfiguracion(
+    dto: ConfiguracionFidelizacionDTO,
+  ): Promise<ConfiguracionFidelizacionDTO> {
+    const response = await apiClient.put<ConfiguracionFidelizacionDTO>(
+      '/fidelizacion/configuracion',
+      dto,
+    );
+    return response.data;
+  },
+
+  async buscarRecompensasPorTelefono(termino: string): Promise<ClienteRecompensasDTO> {
     const response = await apiClient.get<ClienteRecompensasDTO>('/fidelizacion/recompensas', {
-      params: { telefono },
+      params: { termino },
     });
     return response.data;
   },

@@ -63,7 +63,7 @@ export const AccionesDropdown: React.FC<AccionesDropdownProps> = ({
     <div className="position-relative d-inline-block text-start" ref={containerRef}>
       <button
         type="button"
-        className={`btn btn-sm ${buttonVariant} d-inline-flex align-items-center gap-1 fw-semibold`}
+        className={`btn btn-sm ${buttonVariant} d-inline-flex align-items-center gap-1 fw-semibold text-nowrap`}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         title={label}

@@ -9,6 +9,16 @@ import type {
 } from './reservas.dto';
 import { reservasKeys } from './reservas.keys';
 import { clientesService, reservasService } from './reservas.service';
+import { politicasReservaApi } from '../../negocio/services/politicasReservaApi';
+
+export function usePoliticasPublicasReserva(enabled: boolean = true) {
+  return useQuery({
+    queryKey: ['configuracion', 'politicas', 'publicas'],
+    queryFn: () => politicasReservaApi.obtenerPoliticasPublicas(),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
 
 export function useDisponibilidadReserva(filtro?: FiltroDisponibilidadReservaDTO) {
   return useQuery({

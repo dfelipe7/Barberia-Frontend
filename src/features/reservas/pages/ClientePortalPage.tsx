@@ -19,7 +19,6 @@ import {
   Sun,
   Moon,
   Monitor,
-  Heart,
   Award,
   Menu,
   X,
@@ -34,8 +33,10 @@ import {
   usePerfilCliente,
   useActualizarPerfilCliente,
   useTarjetaFidelizacion,
+  usePoliticasPublicasReserva,
   useVincularReservaInvitado,
 } from '../api/reservas.facade';
+import { formatearAntelacionCancelacion } from '../lib/formatoCancelacion';
 import { obtenerNegocioSlugActivo } from '../../../shared/lib/http/axios';
 import { mapApiError } from '../../../shared/lib/mapApiError';
 import { useConfirm } from '../../../shared/contexts/ConfirmContext';
@@ -179,6 +180,10 @@ export default function ClientePortalPage() {
   } = useTarjetaFidelizacion(Boolean(sesion) && tabActiva === 'fidelizacion');
 
   const cancelarReserva = useCancelarMiReserva();
+  const { data: politicasPublicas } = usePoliticasPublicasReserva(Boolean(sesion));
+  const antelacionTexto = politicasPublicas?.reservaCancelacionAntelacionMinutos
+    ? formatearAntelacionCancelacion(politicasPublicas.reservaCancelacionAntelacionMinutos)
+    : null;
   const actualizarPerfil = useActualizarPerfilCliente();
   const vincularReservaInvitado = useVincularReservaInvitado();
 
@@ -199,6 +204,11 @@ export default function ClientePortalPage() {
     setSearchParams({ tab });
     setMenuMovilAbierto(false);
   };
+  const [idReservaInvitado, setIdReservaInvitado] = useState('');
+  const [tokenReservaInvitado, setTokenReservaInvitado] = useState('');
+  const [errorVincularReserva, setErrorVincularReserva] = useState<string | null>(null);
+  const [reservaVinculada, setReservaVinculada] = useState(false);
+  const [selloSeleccionado, setSelloSeleccionado] = useState<number | null>(null);
 
   const handleCerrarSesion = async () => {
     const aceptado = await confirm({
@@ -232,23 +242,51 @@ export default function ClientePortalPage() {
     }
   };
 
+  const extraerDatosEnlaceInvitado = (valor: string): { id?: string; token: string } => {
+    const limpio = valor.trim();
+    const matchRuta = /\/c\/(\d+)\/([^/?#\s]+)/.exec(limpio);
+    if (matchRuta?.[1] && matchRuta?.[2]) {
+      return { id: matchRuta[1], token: matchRuta[2] };
+    }
+    try {
+      const url = new URL(limpio);
+      const tokenQuery = url.searchParams.get('token');
+      const idQuery = url.searchParams.get('id');
+      if (tokenQuery) {
+        return { id: idQuery?.trim() || undefined, token: tokenQuery.trim() };
+      }
+    } catch {
+      // No es URL completa; se usa el texto tal cual.
+    }
+    return { token: limpio };
+  };
+
+  const handleCambioCodigoOEnlace = (valor: string) => {
+    const { id, token } = extraerDatosEnlaceInvitado(valor);
+    if (id && !idReservaInvitado.trim()) {
+      setIdReservaInvitado(id);
+    }
+    setTokenReservaInvitado(id ? token : valor);
+  };
+
   const handleVincularReservaInvitado = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorVincularReserva(null);
     setReservaVinculada(false);
-    const reservaId = Number(idReservaInvitado);
+    const { id: idExtraido, token: tokenExtraido } = extraerDatosEnlaceInvitado(tokenReservaInvitado);
+    const reservaId = Number(idReservaInvitado.trim() || idExtraido);
     if (!Number.isSafeInteger(reservaId) || reservaId <= 0) {
-      setErrorVincularReserva('Escribe un número de reserva válido.');
+      setErrorVincularReserva('Escribe un número de reserva válido o pega el enlace de tu cita.');
       return;
     }
-    if (!tokenReservaInvitado.trim()) {
-      setErrorVincularReserva('Ingresa el código de gestión que recibiste al reservar.');
+    if (!tokenExtraido) {
+      setErrorVincularReserva('Ingresa el código de gestión o pega el enlace que recibiste por WhatsApp.');
       return;
     }
     try {
       await vincularReservaInvitado.mutateAsync({
         reservaId,
-        tokenGestion: tokenReservaInvitado.trim(),
+        tokenGestion: tokenExtraido,
       });
       setIdReservaInvitado('');
       setTokenReservaInvitado('');
@@ -268,6 +306,11 @@ export default function ClientePortalPage() {
         <div>
           <p className="mb-2">¿Seguro que deseas cancelar tu turno para <strong>{nombreServicio}</strong>?</p>
           <p className="small text-muted mb-2">Fecha y hora: {fecha} · {hora}</p>
+          {antelacionTexto && (
+            <p className="small text-muted mb-2">
+              Recuerda que las cancelaciones en línea requieren al menos <strong>{antelacionTexto}</strong> de antelación.
+            </p>
+          )}
           <p className="small text-danger mb-0">La franja horaria se liberará de inmediato para otros clientes.</p>
         </div>
       ),
@@ -283,10 +326,12 @@ export default function ClientePortalPage() {
       void refetchReservas();
     } catch (err) {
       await confirm({
-        title: 'Error al cancelar',
+        title: 'No se pudo cancelar la cita',
         message: mapApiError(err),
         confirmLabel: 'Entendido',
-        variant: 'danger',
+        hideCancel: true,
+        hideConfirmIcon: true,
+        variant: 'warning',
       });
     }
   };
@@ -313,13 +358,6 @@ export default function ClientePortalPage() {
       icono: User,
       contador: 0,
       pronto: false,
-    },
-    {
-      id: 'favoritos',
-      label: 'Mis Favoritos',
-      icono: Heart,
-      contador: 0,
-      pronto: true,
     },
     {
       id: 'fidelizacion',
@@ -684,7 +722,15 @@ export default function ClientePortalPage() {
                       </div>
                     </div>
 
-                    <div className="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top" style={{ borderColor: 'var(--portal-card-border)' }}>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top" style={{ borderColor: 'var(--portal-card-border)' }}>
+                      {antelacionTexto ? (
+                        <span className="small text-surface-muted">
+                          Cancelación en línea hasta <strong>{antelacionTexto}</strong> antes
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <div className="d-flex flex-wrap gap-2 ms-auto">
                       <Link
                         to={slugActivo ? `/${slugActivo}/reservar` : '/reservar'}
                         state={{
@@ -714,6 +760,7 @@ export default function ClientePortalPage() {
                       >
                         Cancelar turno
                       </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -872,29 +919,7 @@ export default function ClientePortalPage() {
           </section>
         )}
 
-        {/* CONTENIDO PESTAÑA 3: MIS FAVORITOS (VISTA PREPARATORIA) */}
-        {tabActiva === 'favoritos' && (
-          <section aria-labelledby="favoritos-titulo">
-            <div className="cliente-portal__empty-state">
-              <Heart size={44} className="opacity-50 mb-3 mx-auto" style={{ color: 'var(--portal-primary)' }} />
-              <h2 id="favoritos-titulo" className="h5 fw-bold mb-1">
-                Tus Servicios y Barberos Favoritos
-              </h2>
-              <p className="small text-muted mb-4" style={{ maxWidth: '460px', margin: '0 auto 1.5rem' }}>
-                Pronto podrás marcar con un corazón a tus barberos predilectos y cortes frecuentes para agendar con un solo clic.
-              </p>
-              <button
-                type="button"
-                className="btn btn-outline-primary btn-sm"
-                onClick={() => setSearchParams({ tab: 'citas' })}
-              >
-                Volver a Mis Citas
-              </button>
-            </div>
-          </section>
-        )}
-
-        {/* CONTENIDO PESTAÑA 4: TARJETA DE FIDELIZACIÓN */}
+        {/* CONTENIDO PESTAÑA 3: TARJETA DE FIDELIZACIÓN */}
         {tabActiva === 'fidelizacion' && (
           <section aria-labelledby="fidelizacion-titulo">
             <div className="cliente-fidelizacion__heading">
@@ -950,7 +975,7 @@ export default function ClientePortalPage() {
                       Vincula una cita completada a tu tarjeta
                     </h3>
                     <p className="small text-muted mb-0">
-                      Necesitamos el número de reserva y el código de gestión para comprobar que te pertenece.
+                      Pega el <strong>enlace de tu cita que recibiste por WhatsApp</strong> (se completará solo) o ingresa el número de reserva y el código final del enlace.
                     </p>
                   </div>
                   <form className="cliente-fidelizacion__link-form" onSubmit={handleVincularReservaInvitado}>
@@ -962,21 +987,21 @@ export default function ClientePortalPage() {
                       min="1"
                       step="1"
                       inputMode="numeric"
-                      placeholder="Número de reserva"
+                      placeholder="N.º de reserva (ej. 89)"
                       value={idReservaInvitado}
                       onChange={(event) => setIdReservaInvitado(event.target.value)}
                       disabled={vincularReservaInvitado.isPending}
                       required
                     />
-                    <label className="visually-hidden" htmlFor="reserva-invitado-token">Código de gestión</label>
+                    <label className="visually-hidden" htmlFor="reserva-invitado-token">Código o enlace de la cita</label>
                     <input
                       id="reserva-invitado-token"
                       className="form-control"
-                      type="password"
+                      type="text"
                       autoComplete="off"
-                      placeholder="Código de gestión"
+                      placeholder="Pega el código o el enlace de WhatsApp"
                       value={tokenReservaInvitado}
-                      onChange={(event) => setTokenReservaInvitado(event.target.value)}
+                      onChange={(event) => handleCambioCodigoOEnlace(event.target.value)}
                       disabled={vincularReservaInvitado.isPending}
                       required
                     />
@@ -1013,9 +1038,20 @@ export default function ClientePortalPage() {
                       </span>
                     </div>
                     <span className="cliente-fidelizacion__remaining">
-                      {tarjetaFidelizacion.tarjetaActual.faltan === 0
-                        ? '¡Tarjeta completada!'
-                        : 'Te faltan ' + tarjetaFidelizacion.tarjetaActual.faltan}
+                      {(() => {
+                        if (tarjetaFidelizacion.tarjetaActual.faltan === 0) {
+                          return '¡Tarjeta completada!';
+                        }
+                        const proximoHito = (tarjetaFidelizacion.hitos ?? []).find(
+                          (h) => h.posicion > tarjetaFidelizacion.tarjetaActual.insignias,
+                        );
+                        if (proximoHito) {
+                          const faltanPremio =
+                            proximoHito.posicion - tarjetaFidelizacion.tarjetaActual.insignias;
+                          return `${faltanPremio === 1 ? 'Falta' : 'Faltan'} ${faltanPremio} ${faltanPremio === 1 ? 'cita' : 'citas'} para: ${proximoHito.descripcion}`;
+                        }
+                        return 'Te faltan ' + tarjetaFidelizacion.tarjetaActual.faltan;
+                      })()}
                     </span>
                   </div>
 
@@ -1030,23 +1066,115 @@ export default function ClientePortalPage() {
                     }
                   >
                     {Array.from({ length: tarjetaFidelizacion.meta }, (_, indice) => {
+                      const posicion = indice + 1;
                       const ganada = indice < tarjetaFidelizacion.tarjetaActual.insignias;
+                      const hito = tarjetaFidelizacion.hitos?.find((h) => h.posicion === posicion);
                       return (
                         <span
                           key={indice}
+                          title={hito ? `Sello #${posicion}: ${hito.descripcion}` : `Sello #${posicion}`}
+                          onClick={
+                            hito
+                              ? () =>
+                                  setSelloSeleccionado((prev) =>
+                                    prev === posicion ? null : posicion,
+                                  )
+                              : undefined
+                          }
                           className={
-                            'cliente-fidelizacion__stamp' + (ganada ? ' is-earned' : '')
+                            'cliente-fidelizacion__stamp position-relative' + (ganada ? ' is-earned' : '')
+                          }
+                          style={
+                            hito
+                              ? {
+                                  cursor: 'pointer',
+                                  outline:
+                                    selloSeleccionado === posicion ? '2px solid #f5d78c' : 'none',
+                                  outlineOffset: '2px',
+                                }
+                              : undefined
                           }
                           role="listitem"
                           aria-label={
-                            'Insignia ' + (indice + 1) + (ganada ? ', ganada' : ', pendiente')
+                            'Insignia ' +
+                            posicion +
+                            (ganada ? ', ganada' : ', pendiente') +
+                            (hito ? ` — Premio: ${hito.descripcion}` : '')
                           }
                         >
-                          <Award size={19} aria-hidden="true" />
+                          {hito ? <Gift size={19} aria-hidden="true" /> : <Award size={19} aria-hidden="true" />}
+                          <span
+                            style={{
+                              position: 'absolute',
+                              bottom: '2px',
+                              right: '5px',
+                              fontSize: '0.6rem',
+                              fontWeight: 700,
+                              opacity: 0.75,
+                            }}
+                          >
+                            {posicion}
+                          </span>
                         </span>
                       );
                     })}
                   </div>
+
+                  {(() => {
+                    if (selloSeleccionado === null) return null;
+                    const hitoVisible = (tarjetaFidelizacion.hitos ?? []).find(
+                      (h) => h.posicion === selloSeleccionado,
+                    );
+                    if (!hitoVisible) return null;
+                    const desbloqueado =
+                      hitoVisible.posicion <= tarjetaFidelizacion.tarjetaActual.insignias;
+                    const faltan =
+                      hitoVisible.posicion - tarjetaFidelizacion.tarjetaActual.insignias;
+                    return (
+                      <div
+                        className="d-flex align-items-center justify-content-between gap-2 rounded-3 px-3 py-2 mt-3 mb-3"
+                        style={{
+                          background: desbloqueado
+                            ? 'rgba(245, 215, 140, 0.14)'
+                            : 'rgba(255, 255, 255, 0.06)',
+                          border: desbloqueado
+                            ? '1px solid rgba(245, 215, 140, 0.45)'
+                            : '1px solid rgba(255, 255, 255, 0.14)',
+                          fontSize: '0.82rem',
+                          color: '#f8fafc',
+                        }}
+                      >
+                        <div className="d-flex align-items-center gap-2 min-w-0">
+                          <span
+                            className="rounded-pill px-2 fw-bold flex-shrink-0"
+                            style={{
+                              background: 'rgba(245, 215, 140, 0.22)',
+                              color: '#f5d78c',
+                              fontSize: '0.72rem',
+                              lineHeight: '1.6',
+                            }}
+                          >
+                            #{hitoVisible.posicion}
+                          </span>
+                          <Gift size={14} style={{ color: '#f5d78c' }} aria-hidden="true" />
+                          <span className="text-truncate fw-medium">{hitoVisible.descripcion}</span>
+                        </div>
+                        <span
+                          className="flex-shrink-0 fw-semibold"
+                          style={{
+                            fontSize: '0.72rem',
+                            color: desbloqueado ? '#6ee7b7' : '#cbd5e1',
+                          }}
+                        >
+                          {desbloqueado
+                            ? '✓ Alcanzado'
+                            : faltan === 1
+                              ? 'Falta 1 cita'
+                              : `Faltan ${faltan}`}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   <div
                     className="cliente-fidelizacion__progress-track"

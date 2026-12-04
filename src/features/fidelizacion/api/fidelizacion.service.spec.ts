@@ -1,36 +1,49 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../../../shared/lib/http/axios';
 import { fidelizacionService } from './fidelizacion.service';
-import type { RecompensaFidelizacionDTO } from '../../reservas/api/reservas.dto';
-import type { ClienteRecompensasDTO } from './fidelizacion.dto';
 
 vi.mock('../../../shared/lib/http/axios', () => ({
-  default: { get: vi.fn(), patch: vi.fn() },
+  default: {
+    get: vi.fn(),
+    put: vi.fn(),
+    patch: vi.fn(),
+  },
 }));
 
 describe('fidelizacionService', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('busca recompensas asociadas a un teléfono', async () => {
-    const resultado = {
-      cliente: { id: 3, nombre: 'Ana' },
-      recompensas: [],
-    } as ClienteRecompensasDTO;
-    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: resultado });
-
-    await expect(fidelizacionService.buscarRecompensasPorTelefono('3001234567')).resolves.toEqual(
-      resultado,
-    );
-    expect(apiClient.get).toHaveBeenCalledWith('/fidelizacion/recompensas', {
-      params: { telefono: '3001234567' },
-    });
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  it('canjea la recompensa seleccionada', async () => {
-    const recompensa = { id: 9, estado: 'CANJEADA' } as RecompensaFidelizacionDTO;
-    vi.mocked(apiClient.patch).mockResolvedValueOnce({ data: recompensa });
+  it('obtiene y guarda la configuración de tarjeta y premios', async () => {
+    const config = { meta: 10, hitos: [{ posicion: 3, descripcion: 'Bebida' }] };
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: config });
+    vi.mocked(apiClient.put).mockResolvedValueOnce({ data: config });
 
-    await expect(fidelizacionService.canjearRecompensa(9)).resolves.toEqual(recompensa);
+    await expect(fidelizacionService.obtenerConfiguracion()).resolves.toEqual(config);
+    expect(apiClient.get).toHaveBeenCalledWith('/fidelizacion/configuracion');
+
+    await expect(fidelizacionService.guardarConfiguracion(config)).resolves.toEqual(config);
+    expect(apiClient.put).toHaveBeenCalledWith('/fidelizacion/configuracion', config);
+  });
+
+  it('busca recompensas por término (teléfono o correo) y canjea recompensa', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { cliente: { id: 1, nombre: 'Felipe', email: 'a@b.com' }, recompensas: [] },
+    });
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({
+      data: { id: 9, estado: 'CANJEADA' },
+    });
+
+    await fidelizacionService.buscarRecompensasPorTelefono('a@b.com');
+    expect(apiClient.get).toHaveBeenCalledWith('/fidelizacion/recompensas', {
+      params: { termino: 'a@b.com' },
+    });
+
+    await expect(fidelizacionService.canjearRecompensa(9)).resolves.toEqual({
+      id: 9,
+      estado: 'CANJEADA',
+    });
     expect(apiClient.patch).toHaveBeenCalledWith('/fidelizacion/recompensas/9/canjear');
   });
 });

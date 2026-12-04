@@ -13,8 +13,10 @@ import {
 import type {
   EstadoReservaDTO,
   FiltroReservasAdministrativasDTO,
+  RecompensaFidelizacionDTO,
   ReservaAdministrativaDTO,
 } from '../api/reservas.dto';
+import { RecompensaDesbloqueadaModal } from '../../fidelizacion/components/RecompensaDesbloqueadaModal';
 import {
   useCancelarReservaAdministrativa,
   useCompletarReserva,
@@ -126,6 +128,10 @@ export default function ReservasAdministrativasPage() {
     [reservas, reservaSeleccionadaId]
   );
   const reservaActiva = detalle.data ?? reservaEnLista;
+  const [recompensaGanada, setRecompensaGanada] = useState<{
+    recompensa: RecompensaFidelizacionDTO;
+    clienteNombre: string;
+  } | null>(null);
 
   const diasAgrupados = useMemo(() => {
     if (!reservas.length) return [];
@@ -416,6 +422,12 @@ export default function ReservasAdministrativasPage() {
         : await marcarNoAsistida.mutateAsync(reservaActiva.id);
       setMensajeAccion(resultado.mensaje);
       showToast('success', resultado.mensaje);
+      if (esCompletar && resultado.recompensasDesbloqueadas?.length) {
+        setRecompensaGanada({
+          recompensa: resultado.recompensasDesbloqueadas[0],
+          clienteNombre: `${reservaActiva.cliente.nombre} ${reservaActiva.cliente.apellido ?? ''}`.trim(),
+        });
+      }
       await listado.refetch();
       await detalle.refetch();
     } catch (error: unknown) {
@@ -622,6 +634,11 @@ export default function ReservasAdministrativasPage() {
           />
         )}
       </div>
+      <RecompensaDesbloqueadaModal
+        recompensa={recompensaGanada?.recompensa ?? null}
+        clienteNombre={recompensaGanada?.clienteNombre}
+        onClose={() => setRecompensaGanada(null)}
+      />
     </main>
   );
 }

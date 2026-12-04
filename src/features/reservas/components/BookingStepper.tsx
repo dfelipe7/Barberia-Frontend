@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Scissors, UserRound, CalendarDays, Check } from 'lucide-react';
 
 export type PasoReserva = 1 | 2 | 3 | 4;
@@ -18,8 +18,32 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
   reservaModificada,
   irAPaso,
 }) => {
+  const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const navEl = navRef.current;
+    const contenedor = navEl?.parentElement;
+    if (!navEl || !contenedor) return undefined;
+
+    const actualizarOffsets = () => {
+      const stepperAlto = Math.round(navEl.getBoundingClientRect().height);
+      contenedor.style.removeProperty('--booking-header-top');
+      contenedor.style.setProperty('--booking-search-top', `${stepperAlto}px`);
+    };
+
+    actualizarOffsets();
+    const observer = new ResizeObserver(actualizarOffsets);
+    observer.observe(navEl);
+    window.addEventListener('resize', actualizarOffsets);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', actualizarOffsets);
+    };
+  }, []);
+
   return (
-    <nav aria-label="Pasos de la reserva" className="mb-4 booking-stepper-container">
+    <nav ref={navRef} aria-label="Pasos de la reserva" className="mb-4 booking-stepper-container">
       <div className="booking-stepper-segments" aria-hidden="true">
         <div className={`booking-stepper-segment ${paso >= 1 ? 'is-active' : ''}`} />
         <div className={`booking-stepper-segment ${paso >= 2 || Boolean(barberoFijoId) ? 'is-active' : ''}`} />

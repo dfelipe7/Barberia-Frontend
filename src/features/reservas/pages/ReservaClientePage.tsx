@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
@@ -494,8 +494,25 @@ export const ReservaClientePage = () => {
     () => searchParams.get('hora') || initialState.hora || borradorSesion?.horaSeleccionada || null,
   );
 
+  const inicioPasosRef = useRef<HTMLDivElement | null>(null);
+  const primerRenderPasoRef = useRef(true);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (primerRenderPasoRef.current) {
+      primerRenderPasoRef.current = false;
+      if (paso > 1) {
+        const rafInicial = window.requestAnimationFrame(() => {
+          inicioPasosRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        });
+        return () => window.cancelAnimationFrame(rafInicial);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return undefined;
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      inicioPasosRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [paso]);
 
   useEffect(() => {
@@ -1025,10 +1042,12 @@ export const ReservaClientePage = () => {
       });
     } catch (error: unknown) {
       await confirm({
-        title: 'Error al cancelar',
+        title: 'No se pudo cancelar la cita',
         message: mapApiError(error),
         confirmLabel: 'Entendido',
-        variant: 'danger',
+        hideCancel: true,
+        hideConfirmIcon: true,
+        variant: 'warning',
       });
     }
   };
@@ -1117,10 +1136,12 @@ export const ReservaClientePage = () => {
       });
     } catch (error: unknown) {
       await confirm({
-        title: 'Error al cancelar',
+        title: 'No se pudo cancelar la cita',
         message: mapApiError(error),
         confirmLabel: 'Entendido',
-        variant: 'danger',
+        hideCancel: true,
+        hideConfirmIcon: true,
+        variant: 'warning',
       });
     }
   };
@@ -1274,6 +1295,7 @@ export const ReservaClientePage = () => {
         </div>
       </section>
 
+      <div ref={inicioPasosRef} aria-hidden="true" />
       <BookingStepper
         paso={paso}
         barberoFijoId={barberoFijoId}

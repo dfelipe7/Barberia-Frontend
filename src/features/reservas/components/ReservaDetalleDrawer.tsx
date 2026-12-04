@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ReservaAdministrativaDTO } from '../api/reservas.dto';
+import { RecompensasDisponiblesReserva } from '../../fidelizacion/components/RecompensasDisponiblesReserva';
 import { useDisponibilidadReserva } from '../api/reservas.facade';
 import {
   ESTADOS_RESERVA_LABELS,
@@ -203,6 +204,8 @@ function DetalleReservaAdmin({
           </a>
         )}
       </div>
+
+      <RecompensasDisponiblesReserva recompensas={reserva.cliente.recompensasDisponibles} />
 
       {/* Tarjeta de Barbero */}
       <div className="reservations-admin__person-card">

@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Check,
   Copy,
+  Info,
   Scissors,
   UserRound,
   AlertCircle,
@@ -19,10 +20,13 @@ import type {
 } from '../api/reservas.dto';
 import type { PasoReserva } from './BookingStepper';
 import { reservasService } from '../api/reservas.service';
+import { usePoliticasPublicasReserva } from '../api/reservas.facade';
+import { formatearAntelacionCancelacion } from '../lib/formatoCancelacion';
 import { formatearTelefonoInput, validarTelefono } from '../lib/telefonoFormat';
 import Button from '../../../shared/ui/Button';
 import ErrorMessage from '../../../shared/ui/ErrorMessage';
 import KyriosSpinner from '../../../shared/ui/KyriosSpinner';
+import Modal from '../../../shared/ui/Modal';
 
 export interface StepConfirmacionProps {
   readonly isLoading: boolean;
@@ -87,12 +91,21 @@ function VoucherGestionInvitado({
   cancelarReservaDeInvitado,
 }: Readonly<VoucherGestionInvitadoProps>) {
   const [enlaceCopiado, setEnlaceCopiado] = useState(false);
+  const [codigoCopiado, setCodigoCopiado] = useState(false);
   const enlace = `${window.location.origin}/${slugActivo}/c/${idCita ?? ''}/${tokenCita ?? ''}`;
 
   const copiarEnlace = () => {
     void navigator.clipboard.writeText(enlace).then(() => {
       setEnlaceCopiado(true);
       setTimeout(() => setEnlaceCopiado(false), 3000);
+    });
+  };
+
+  const copiarCodigo = () => {
+    if (!tokenCita) return;
+    void navigator.clipboard.writeText(tokenCita).then(() => {
+      setCodigoCopiado(true);
+      setTimeout(() => setCodigoCopiado(false), 3000);
     });
   };
 
@@ -109,23 +122,41 @@ function VoucherGestionInvitado({
           <strong className="small text-surface-primary d-flex align-items-center gap-1.5">
             🔗 Enlace personal de tu cita:
           </strong>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary py-0.5 px-2.5 d-inline-flex align-items-center gap-1"
-            onClick={copiarEnlace}
-          >
-            {enlaceCopiado ? (
-              <span className="text-success fw-bold">¡Enlace copiado!</span>
-            ) : (
-              <>
-                <Copy size={13} />
-                <span>Copiar enlace</span>
-              </>
+          <div className="d-flex flex-wrap gap-2">
+            {tokenCita && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary py-0.5 px-2.5 d-inline-flex align-items-center gap-1"
+                onClick={copiarCodigo}
+              >
+                {codigoCopiado ? (
+                  <span className="text-success fw-bold">¡Código copiado!</span>
+                ) : (
+                  <>
+                    <Copy size={13} />
+                    <span>Copiar código</span>
+                  </>
+                )}
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-primary py-0.5 px-2.5 d-inline-flex align-items-center gap-1"
+              onClick={copiarEnlace}
+            >
+              {enlaceCopiado ? (
+                <span className="text-success fw-bold">¡Enlace copiado!</span>
+              ) : (
+                <>
+                  <Copy size={13} />
+                  <span>Copiar enlace</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
         <div
-          className="small font-monospace p-2 rounded mb-2 text-truncate border"
+          className="small font-monospace p-2 rounded mb-2 text-break border"
           style={{
             backgroundColor: 'var(--surface-card-bg)',
             fontSize: '0.78rem',
@@ -523,7 +554,14 @@ function FormularioRevisionReserva({
   modificarReserva,
   modificarInvitado,
 }: Readonly<StepConfirmacionProps>) {
+  const [errorDescartado, setErrorDescartado] = useState<unknown>(null);
+  const modalErrorAbierto = Boolean(errorConfirmacion) && errorDescartado !== errorConfirmacion;
+  const { data: politicasPublicas } = usePoliticasPublicasReserva();
   if (!servicioSeleccionado || !barberoSeleccionado) return null;
+
+  const antelacionTexto = politicasPublicas?.reservaCancelacionAntelacionMinutos
+    ? formatearAntelacionCancelacion(politicasPublicas.reservaCancelacionAntelacionMinutos)
+    : null;
 
   const descuentoPrevisto =
     descuentoServicio?.aplica && descuentoServicio.precioFinal !== null
@@ -536,12 +574,12 @@ function FormularioRevisionReserva({
   const renderSeccionContacto = () => {
     if (clienteSesion) {
       return (
-        <div className="mb-4">
+        <div className="mb-3">
           <h3 className="h6 fw-bold mb-2">Cuenta de cliente</h3>
           <div className="p-3 rounded-3 bg-body-tertiary border">
             <strong className="d-block">{clienteSesion.nombre} {clienteSesion.apellido ?? ''}</strong>
             <span className="small text-surface-muted">{clienteSesion.email}</span>
-            <p className="small text-surface-muted mt-2 mb-0">
+            <p className="small text-surface-muted mt-1 mb-0">
               La reserva quedará vinculada automáticamente a tu perfil de cliente.
             </p>
           </div>
@@ -585,28 +623,63 @@ function FormularioRevisionReserva({
         </p>
       </div>
 
-      {Boolean(errorConfirmacion) && (
-        <div className="alert alert-danger mb-4" role="alert">
-          <ErrorMessage message={mensajeErrorConfirmacion(errorConfirmacion)} />
-          {conflictoReserva && (
+      <Modal
+        isOpen={modalErrorAbierto}
+        onClose={() => setErrorDescartado(errorConfirmacion)}
+        title="No pudimos confirmar tu cita"
+        size="md"
+      >
+        <div className="px-4 pb-4 pt-2 d-flex flex-column gap-4">
+          <div
+            className="rounded-4 p-4 text-center border"
+            style={{
+              background:
+                'linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.02) 100%)',
+              borderColor: 'rgba(239, 68, 68, 0.25)',
+            }}
+          >
+            <div
+              className="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle bg-danger text-white shadow-sm"
+              style={{ width: '52px', height: '52px' }}
+            >
+              <AlertCircle size={25} aria-hidden="true" />
+            </div>
+            <p className="mb-0 fw-medium" style={{ lineHeight: 1.5 }}>
+              {errorConfirmacion ? mensajeErrorConfirmacion(errorConfirmacion) : ''}
+            </p>
+          </div>
+
+          <div className="d-flex flex-column flex-sm-row justify-content-end gap-2">
+            {conflictoReserva && (
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                onClick={() => {
+                  setErrorDescartado(errorConfirmacion);
+                  volverASeleccionHorario();
+                }}
+              >
+                Seleccionar otro horario
+              </button>
+            )}
             <button
               type="button"
-              className="btn btn-sm btn-outline-danger mt-2"
-              onClick={volverASeleccionHorario}
+              className="btn btn-primary px-4"
+              onClick={() => setErrorDescartado(errorConfirmacion)}
             >
-              Seleccionar otro horario
+              Entendido
             </button>
-          )}
+          </div>
         </div>
-      )}
+      </Modal>
 
-      <div className="booking-summary-layout row g-4">
+      <div className="booking-summary-layout row g-3 g-lg-4">
         <div className="col-12 col-lg-7">
-          <div className="booking-ticket card-surface rounded-4 p-4 mb-4">
+          <div className="booking-ticket card-surface rounded-4 p-3 p-lg-4">
             <div className="booking-ticket__header d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
               <div>
                 <span className="font-brand fs-5 tracking-wide text-primary">{effectiveName.toUpperCase()}</span>
-                <span className="small text-surface-muted d-block">Comprobante de Reserva</span>
+                <span className="small text-surface-muted d-block">Detalles de la Reserva</span>
               </div>
               <Scissors size={22} className="text-primary" />
             </div>
@@ -665,13 +738,22 @@ function FormularioRevisionReserva({
         </div>
 
         <div className="col-12 col-lg-5">
-          <div className="booking-form-card card-surface rounded-4 p-4">
+          <div className="booking-form-card card-surface rounded-4 p-3 p-lg-4">
             <form onSubmit={enviarReserva}>
               {renderSeccionContacto()}
 
               {errorContacto && <ErrorMessage message={errorContacto} />}
 
-              <div className="d-grid mt-4">
+              {antelacionTexto && (
+                <div className="d-flex align-items-start gap-2 rounded-3 bg-body-tertiary border px-3 py-2 mt-3 small text-surface-muted">
+                  <Info size={16} className="text-primary flex-shrink-0 mt-1" aria-hidden="true" />
+                  <span>
+                    Puedes cancelar o reprogramar en línea hasta <strong>{antelacionTexto}</strong> antes de tu cita.
+                  </span>
+                </div>
+              )}
+
+              <div className="booking-confirm-actions d-grid mt-3">
                 <Button
                   type="submit"
                   variant="primary"

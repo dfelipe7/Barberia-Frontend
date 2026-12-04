@@ -96,36 +96,37 @@ export const HistorialCitasCliente: React.FC<Readonly<HistorialCitasClienteProps
   return (
     <div className="mt-5">
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h3 className="h6 fw-bold text-muted text-uppercase tracking-wider mb-0">
-          Historial de Citas Anteriores
-        </h3>
-        <span className="small text-muted">
-          {citas.length} {citas.length === 1 ? 'cita registrada' : 'citas registradas'}
-        </span>
-      </div>
-
-      {/* Barra de Filtros Rápidos (Pills) */}
-      {filtrosDisponibles.length > 2 && (
-        <div className="historial-pills-bar" role="tablist" aria-label="Filtrar citas por estado">
-          {filtrosDisponibles.map((clave) => {
-            const count = contadores[clave];
-            const activa = filtroActivo === clave;
-            return (
-              <button
-                key={clave}
-                type="button"
-                role="tab"
-                aria-selected={activa}
-                className={`historial-pill-btn ${activa ? 'is-active' : ''}`}
-                onClick={() => cambiarFiltro(clave)}
-              >
-                <span>{ETIQUETAS_FILTROS[clave]}</span>
-                <span className="historial-pill-count">{count}</span>
-              </button>
-            );
-          })}
+        <div>
+          <h3 className="h6 fw-bold text-muted text-uppercase tracking-wider mb-0">
+            Historial de Citas Anteriores
+          </h3>
+          <span className="small text-muted">
+            {citas.length} {citas.length === 1 ? 'cita registrada' : 'citas registradas'}
+          </span>
         </div>
-      )}
+
+        {filtrosDisponibles.length > 2 && (
+          <div className="d-flex align-items-center gap-2">
+            <label htmlFor="historial-estado-select" className="visually-hidden">
+              Filtrar citas por estado
+            </label>
+            <select
+              id="historial-estado-select"
+              aria-label="Filtrar citas por estado"
+              className="form-select form-select-sm"
+              style={{ width: 'auto', minWidth: '175px' }}
+              value={filtroActivo}
+              onChange={(e) => cambiarFiltro(e.target.value as FiltroEstadoKey)}
+            >
+              {filtrosDisponibles.map((clave) => (
+                <option key={clave} value={clave}>
+                  {ETIQUETAS_FILTROS[clave]} ({contadores[clave]})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
 
       {/* Lista de Filas Compactas */}
       {citasPaginadas.length === 0 ? (

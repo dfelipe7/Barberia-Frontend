@@ -71,13 +71,15 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
       key: 'barbero',
       header: 'Colaborador',
       render: (barbero) => (
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
           <UserAvatar nombre={barbero.nombre} apellido={barbero.apellido} fotoUrl={barbero.fotoUrl} size={36} />
-          <div>
-            <span className="fw-semibold d-block">
+          <div style={{ minWidth: 0, maxWidth: '210px' }}>
+            <span className="fw-semibold d-block text-truncate">
               {barbero.nombre} {barbero.apellido}
             </span>
-            <span className="text-muted small d-none d-sm-block">{barbero.email}</span>
+            <span className="text-muted small d-none d-sm-block text-truncate" title={barbero.email}>
+              {barbero.email}
+            </span>
           </div>
         </div>
       ),
@@ -87,7 +89,7 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
       header: 'Comisión',
       className: 'text-center',
       render: (barbero) => (
-        <span className="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1 fs-6">
+        <span className="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">
           {barbero.porcentajeComision}%
         </span>
       ),
@@ -189,7 +191,7 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
         ];
 
         return (
-          <div className="d-inline-flex align-items-center justify-content-center gap-2">
+          <div className="d-inline-flex flex-wrap align-items-center justify-content-center gap-2">
             <AccionesDropdown
               label="Gestión de Perfil"
               icon={<UserCog size={15} />}

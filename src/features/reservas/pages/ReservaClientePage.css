@@ -28,7 +28,39 @@
 
 /* ─── Stepper Superior Segmentado ─── */
 .booking-stepper-container {
-  margin-bottom: 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: var(--surface-app-bg, var(--bs-body-bg));
+  padding: 0.5rem 0.25rem 0.65rem;
+  margin-inline: -0.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--surface-card-border);
+}
+
+.booking-services-search {
+  position: sticky;
+  top: var(--booking-search-top, 80px);
+  z-index: 1015;
+  background: var(--surface-app-bg, var(--bs-body-bg));
+  padding: 0.45rem 0.25rem 0.65rem;
+  margin-inline: -0.25rem;
+  margin-bottom: 0.75rem !important;
+}
+
+.booking-section--servicios {
+  padding-bottom: 8rem;
+}
+
+@media (max-width: 991.98px) {
+  .booking-confirm-actions {
+    position: sticky;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    z-index: 1010;
+    background: var(--surface-card-bg, var(--bs-body-bg));
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--surface-card-border);
+  }
 }
 
 /* 4 barras delgadas segmentadas arriba de los pasos (sin línea atravesada) */
@@ -379,7 +411,8 @@
 /* ─── Pestañas de Turnos por Jornadas (Mañana, Tarde, Noche) ─── */
 .booking-daypart-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 0.5rem;
   margin-bottom: 0.85rem;
   background: var(--surface-card-bg);
@@ -1369,7 +1402,8 @@
   }
 
   .booking-stepper-container {
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
+    padding: 0.4rem 0.25rem 0.55rem;
   }
 
   .booking-stepper {
@@ -1384,7 +1418,7 @@
 
   .booking-stepper__step {
     min-width: 0;
-    min-height: 3.6rem;
+    min-height: 3.15rem;
     flex-direction: column;
     gap: 0.2rem;
     padding: 0.35rem 0.1rem;
@@ -1447,11 +1481,28 @@
   }
 
   .booking-service-card .booking-card__media {
-    height: 112px !important;
+    height: 100px !important;
   }
 
   .booking-service-card .card-body {
-    padding: 0.85rem !important;
+    padding: 0.7rem !important;
+  }
+
+  .booking-service-card__title {
+    font-size: 0.9rem !important;
+    line-height: 1.25;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .booking-service-card .booking-flow__service-description {
+    font-size: 0.75rem;
+    line-height: 1.3;
+    min-height: 1.95rem;
+    margin-bottom: 0.5rem !important;
   }
 
   .booking-barber-card {

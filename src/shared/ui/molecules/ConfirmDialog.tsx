@@ -10,6 +10,8 @@ export interface ConfirmDialogProps {
   message: string | React.ReactNode;
   confirmLabel?: string;   // default 'Confirmar'
   cancelLabel?: string;    // default 'Cancelar'
+  hideCancel?: boolean;
+  hideConfirmIcon?: boolean;
   variant?: 'danger' | 'warning' | 'primary';  // color botón confirmar
   isLoading?: boolean;
   icon?: React.ReactNode;
@@ -23,6 +25,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   message,
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
+  hideCancel = false,
+  hideConfirmIcon = false,
   variant = 'primary',
   isLoading = false,
   icon,
@@ -92,6 +96,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   };
 
   const renderConfirmIcon = () => {
+    if (hideConfirmIcon) return null;
     if (variant === 'danger') {
       return <Trash2 size={16} aria-hidden="true" className="me-1" />;
     }
@@ -113,21 +118,25 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       fullscreenOnMobile={false}
       footer={
         <div className="confirm-dialog__footer d-flex justify-content-end gap-2">
+          {!hideCancel && (
+            <Button
+              ref={cancelButtonRef}
+              type="button"
+              variant="secondary"
+              onClick={onCancel}
+              disabled={isLoading}
+              autoFocus
+            >
+              {cancelLabel}
+            </Button>
+          )}
           <Button
-            ref={cancelButtonRef}
-            type="button"
-            variant="secondary"
-            onClick={onCancel}
-            disabled={isLoading}
-            autoFocus
-          >
-            {cancelLabel}
-          </Button>
-          <Button
+            ref={hideCancel ? cancelButtonRef : undefined}
             type="button"
             variant={variant}
             onClick={onConfirm}
             isLoading={isLoading}
+            autoFocus={hideCancel}
           >
             {renderConfirmIcon()}
             {confirmLabel}
@@ -136,7 +145,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       }
     >
       <div className={`confirm-dialog__stripe confirm-dialog__stripe--${variant}`} />
-      <div className="d-flex align-items-start gap-3 py-1">
+      <div className="d-flex align-items-start gap-3 px-4 pt-3 pb-2">
         {renderIcon()}
         <div
           id={descId}

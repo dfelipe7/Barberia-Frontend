@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Gift, Search } from 'lucide-react';
+import { isAxiosError } from 'axios';
+import { Check, Gift, Search, Settings } from 'lucide-react';
 import BackLink from '../../../shared/ui/BackLink';
+import { useAuth } from '../../../auth/AuthContext';
 import { useConfirm } from '../../../shared/contexts/ConfirmContext';
 import { useToastContext } from '../../../shared/ui/ToastContext';
 import type { RecompensaFidelizacionDTO } from '../../reservas/api/reservas.dto';
+import { TabFidelizacion } from '../../negocio/components/TabFidelizacion';
 import { useCanjearRecompensa, useRecompensasPorTelefono } from '../api/fidelizacion.facade';
 import './ValidarRecompensaPage.css';
 
@@ -21,6 +24,9 @@ const estadoLabel: Record<RecompensaFidelizacionDTO['estado'], string> = {
 };
 
 export default function ValidarRecompensaPage() {
+  const { roles } = useAuth();
+  const puedeConfigurar = roles.includes('SUPERADMIN') || roles.includes('ADMINISTRADOR');
+  const [tabActiva, setTabActiva] = useState<'recompensas' | 'configuracion'>('recompensas');
   const [telefono, setTelefono] = useState('');
   const [telefonoBuscado, setTelefonoBuscado] = useState('');
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
@@ -31,14 +37,22 @@ export default function ValidarRecompensaPage() {
 
   const buscar = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const numero = telefono.trim();
-    const soloDigitos = numero.replace(/\D/g, '');
+    const valor = telefono.trim();
     setErrorFormulario(null);
-    if (soloDigitos.length < 7 || soloDigitos.length > 15) {
-      setErrorFormulario('Ingresa un teléfono válido para buscar al cliente.');
+    if (valor.includes('@')) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) {
+        setErrorFormulario('Ingresa un correo electrónico válido.');
+        return;
+      }
+      setTelefonoBuscado(valor);
       return;
     }
-    setTelefonoBuscado(numero);
+    const soloDigitos = valor.replace(/\D/g, '');
+    if (soloDigitos.length < 7 || soloDigitos.length > 15) {
+      setErrorFormulario('Ingresa un teléfono válido o un correo electrónico para buscar al cliente.');
+      return;
+    }
+    setTelefonoBuscado(valor);
   };
 
   const confirmarCanje = async (recompensa: RecompensaFidelizacionDTO) => {
@@ -60,34 +74,72 @@ export default function ValidarRecompensaPage() {
   };
 
   const cliente = consulta.data?.cliente;
+  const tarjetaActual = consulta.data?.tarjetaActual;
+  const metaTarjeta = consulta.data?.meta ?? 10;
+  const tarjetasCompletadas = consulta.data?.tarjetasCompletadas ?? [];
   const recompensas = consulta.data?.recompensas ?? [];
+  const esNoEncontrado = isAxiosError(consulta.error) && consulta.error.response?.status === 404;
 
   return (
     <main className="fidelizacion-staff-page container-fluid py-4 px-3 px-lg-4">
       <header className="fidelizacion-staff-page__hero mb-4">
         <div>
           <span className="badge bg-primary-subtle text-primary mb-2">PROGRAMA DE BENEFICIOS</span>
-          <h1 className="h2 fw-bold mb-2">Validar recompensa</h1>
+          <h1 className="h2 fw-bold mb-2">Fidelización</h1>
           <p className="text-surface-muted mb-0">
-            Busca al cliente, confirma que el beneficio esté disponible y registra su redención.
+            Valida recompensas de clientes{puedeConfigurar ? ' y configura los sellos y premios de la tarjeta.' : '.'}
           </p>
         </div>
         <BackLink to="/dashboard">Volver al panel</BackLink>
       </header>
 
-      <section className="fidelizacion-staff-page__panel p-3 p-lg-4 mb-4" aria-labelledby="buscar-recompensa-titulo">
+      {puedeConfigurar && (
+        <div className="fidelizacion-staff-page__tabs">
+          <button
+            type="button"
+            onClick={() => setTabActiva('recompensas')}
+            className={`btn btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill fw-semibold ${
+              tabActiva === 'recompensas'
+                ? 'btn-dark text-white shadow-sm'
+                : 'btn-light border text-body-secondary bg-body-tertiary'
+            }`}
+          >
+            <Gift size={15} /> Validar premios
+          </button>
+          <button
+            type="button"
+            onClick={() => setTabActiva('configuracion')}
+            className={`btn btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill fw-semibold ${
+              tabActiva === 'configuracion'
+                ? 'btn-dark text-white shadow-sm'
+                : 'btn-light border text-body-secondary bg-body-tertiary'
+            }`}
+          >
+            <Settings size={15} /> Configurar tarjeta
+          </button>
+        </div>
+      )}
+
+      {tabActiva === 'configuracion' && puedeConfigurar ? (
+        <TabFidelizacion />
+      ) : (
+        <>
+          <section className="fidelizacion-staff-page__panel p-3 p-lg-4 mb-4" aria-labelledby="buscar-recompensa-titulo">
         <h2 id="buscar-recompensa-titulo" className="h5 fw-bold mb-1">Buscar cliente</h2>
-        <p className="text-surface-muted mb-3">Usa el teléfono registrado en su cuenta.</p>
+        <p className="text-surface-muted mb-3">
+          Usa el teléfono o el correo electrónico registrado en su cuenta (el correo evita
+          confusiones si comparten número).
+        </p>
         <form className="fidelizacion-staff-page__search" onSubmit={buscar}>
-          <label className="visually-hidden" htmlFor="fidelizacion-telefono">Teléfono del cliente</label>
+          <label className="visually-hidden" htmlFor="fidelizacion-telefono">
+            Teléfono o correo del cliente
+          </label>
           <input
             id="fidelizacion-telefono"
             className="form-control"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            maxLength={20}
-            placeholder="Ej. 300 123 4567"
+            type="text"
+            maxLength={120}
+            placeholder="Ej. 300 123 4567 o cliente@correo.com"
             value={telefono}
             onChange={(event) => setTelefono(event.target.value)}
           />
@@ -99,7 +151,9 @@ export default function ValidarRecompensaPage() {
         {errorFormulario && <div className="alert alert-danger mt-3 mb-0" role="alert">{errorFormulario}</div>}
         {consulta.error && (
           <div className="alert alert-warning mt-3 mb-0" role="alert">
-            No fue posible consultar las recompensas. Revisa la conexión e inténtalo de nuevo.
+            {esNoEncontrado
+              ? 'No se encontró ningún cliente con ese teléfono o correo en esta barbería.'
+              : 'No fue posible consultar las recompensas. Revisa la conexión e inténtalo de nuevo.'}
           </div>
         )}
       </section>
@@ -110,10 +164,50 @@ export default function ValidarRecompensaPage() {
             <div>
               <span className="small text-surface-muted">Cliente</span>
               <h2 className="h5 fw-bold mb-1">{cliente.nombre} {cliente.apellido ?? ''}</h2>
-              <p className="text-surface-muted mb-0">{cliente.telefono || telefonoBuscado}</p>
+              <p className="text-surface-muted mb-0">
+                {[cliente.telefono, cliente.email].filter(Boolean).join(' · ') || telefonoBuscado}
+              </p>
             </div>
-            <span className="badge text-bg-light">{recompensas.length} {recompensas.length === 1 ? 'recompensa' : 'recompensas'}</span>
+            <div className="d-flex flex-wrap gap-2">
+              {tarjetaActual && (
+                <span className="badge text-bg-primary">
+                  Tarjeta ciclo #{tarjetaActual.ciclo}: {tarjetaActual.insignias} / {metaTarjeta} sellos
+                </span>
+              )}
+              {tarjetasCompletadas.length > 0 && (
+                <span className="badge text-bg-secondary">
+                  {tarjetasCompletadas.length} {tarjetasCompletadas.length === 1 ? 'tarjeta completada' : 'tarjetas completadas'}
+                </span>
+              )}
+              <span className="badge text-bg-light">{recompensas.length} {recompensas.length === 1 ? 'recompensa' : 'recompensas'}</span>
+            </div>
           </div>
+
+          {tarjetaActual && (
+            <div className="mb-3">
+              <div
+                className="progress"
+                role="progressbar"
+                aria-label="Progreso de tarjeta del cliente"
+                aria-valuenow={tarjetaActual.insignias}
+                aria-valuemin={0}
+                aria-valuemax={metaTarjeta}
+                style={{ height: '8px' }}
+              >
+                <div
+                  className="progress-bar"
+                  style={{
+                    width: `${Math.min(100, Math.round((tarjetaActual.insignias / metaTarjeta) * 100))}%`,
+                  }}
+                />
+              </div>
+              <small className="text-surface-muted d-block mt-1">
+                {tarjetaActual.faltan === 0
+                  ? 'Ciclo completado'
+                  : `Le faltan ${tarjetaActual.faltan} ${tarjetaActual.faltan === 1 ? 'sello' : 'sellos'} para completar el ciclo #${tarjetaActual.ciclo}`}
+              </small>
+            </div>
+          )}
 
           {recompensas.length === 0 ? (
             <div className="fidelizacion-staff-page__empty">
@@ -129,7 +223,8 @@ export default function ValidarRecompensaPage() {
                     <div className="flex-grow-1">
                       <h3 className="h6 fw-bold mb-1">{recompensa.descripcion}</h3>
                       <p className="small text-surface-muted mb-2">
-                        Emitida {fechaLegible(recompensa.emitidaEn)}
+                        Ciclo #{recompensa.ciclo}
+                        {recompensa.posicion ? ` · Sello #${recompensa.posicion}` : ''} · Emitida {fechaLegible(recompensa.emitidaEn)}
                         {recompensa.venceEn ? ` · Vence ${fechaLegible(recompensa.venceEn)}` : ''}
                       </p>
                       <span className={`badge fidelizacion-staff-page__status is-${recompensa.estado.toLowerCase()}`}>
@@ -153,6 +248,8 @@ export default function ValidarRecompensaPage() {
             </div>
           )}
         </section>
+      )}
+        </>
       )}
     </main>
   );

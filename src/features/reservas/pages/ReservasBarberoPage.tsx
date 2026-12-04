@@ -17,7 +17,13 @@ import {
   X,
 } from 'lucide-react';
 import { useAgendaBarbero, useCompletarReserva, useMarcarReservaNoAsistida } from '../api/reservas.facade';
-import type { CitaAgendaBarberoDTO, EstadoReservaDTO } from '../api/reservas.dto';
+import type {
+  CitaAgendaBarberoDTO,
+  EstadoReservaDTO,
+  RecompensaFidelizacionDTO,
+} from '../api/reservas.dto';
+import { RecompensaDesbloqueadaModal } from '../../fidelizacion/components/RecompensaDesbloqueadaModal';
+import { RecompensasDisponiblesReserva } from '../../fidelizacion/components/RecompensasDisponiblesReserva';
 import AgendaSemanalBarberoGrid from '../components/AgendaSemanalBarberoGrid';
 import Button from '../../../shared/ui/Button';
 import BackLink from '../../../shared/ui/BackLink';
@@ -161,6 +167,8 @@ function DetalleReserva({ reserva }: Readonly<{ reserva: CitaAgendaBarberoDTO }>
         )}
       </div>
 
+      <RecompensasDisponiblesReserva recompensas={reserva.cliente.recompensasDisponibles} />
+
       <dl className="barber-agenda__detail-grid mb-0">
         <div>
           <dt><Clock3 size={15} aria-hidden="true" /> HORARIO</dt>
@@ -261,6 +269,10 @@ export default function ReservasBarberoPage() {
   const marcarNoAsistida = useMarcarReservaNoAsistida();
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [mensajeAccion, setMensajeAccion] = useState<string | null>(null);
+  const [recompensaGanada, setRecompensaGanada] = useState<{
+    recompensa: RecompensaFidelizacionDTO;
+    clienteNombre: string;
+  } | null>(null);
   const reservas = consulta.data?.reservas ?? SIN_RESERVAS;
   const reservaSeleccionada = reservas.find((reserva) => reserva.id === reservaSeleccionadaId) ?? null;
 
@@ -381,6 +393,12 @@ export default function ReservasBarberoPage() {
         : await marcarNoAsistida.mutateAsync(reservaSeleccionada.id);
       setMensajeAccion(resultado.mensaje);
       showToast('success', resultado.mensaje);
+      if (esCompletar && resultado.recompensasDesbloqueadas?.length) {
+        setRecompensaGanada({
+          recompensa: resultado.recompensasDesbloqueadas[0],
+          clienteNombre: `${reservaSeleccionada.cliente.nombre} ${reservaSeleccionada.cliente.apellido ?? ''}`.trim(),
+        });
+      }
       await consulta.refetch();
     } catch (error: unknown) {
       const mensaje = mapApiError(error);
@@ -597,6 +615,11 @@ export default function ReservasBarberoPage() {
           </div>
         )}
       </div>
+      <RecompensaDesbloqueadaModal
+        recompensa={recompensaGanada?.recompensa ?? null}
+        clienteNombre={recompensaGanada?.clienteNombre}
+        onClose={() => setRecompensaGanada(null)}
+      />
     </main>
   );
 }

@@ -90,6 +90,7 @@ export interface ReservaAccionDTO {
   mensaje: string;
   id: number;
   estado: EstadoReservaDTO;
+  recompensasDesbloqueadas?: RecompensaFidelizacionDTO[];
 }
 
 export interface ReservaModificadaDTO extends ReservaAccionDTO {
@@ -117,6 +118,7 @@ export interface ReservaAdministrativaDTO {
     telefono?: string | null;
     email?: string | null;
     esRegistrado: boolean;
+    recompensasDisponibles?: RecompensaFidelizacionDTO[];
   };
   servicio: ServicioReservaCreadaDTO;
 }
@@ -150,6 +152,7 @@ export interface CitaAgendaBarberoDTO {
     nombre: string;
     apellido?: string | null;
     telefono?: string | null;
+    recompensasDisponibles?: RecompensaFidelizacionDTO[];
   };
 }
 
@@ -202,9 +205,15 @@ export interface TarjetaCompletadaFidelizacionDTO {
   completadaEn: string | null;
 }
 
+export interface HitoFidelizacionDTO {
+  posicion: number;
+  descripcion: string;
+}
+
 export interface RecompensaFidelizacionDTO {
   id: number;
   ciclo: number;
+  posicion?: number;
   descripcion: string;
   estado: 'DISPONIBLE' | 'CANJEADA' | 'VENCIDA';
   emitidaEn: string;
@@ -221,6 +230,7 @@ export interface TarjetaFidelizacionDTO {
   clienteId: number;
   negocioId: number;
   meta: number;
+  hitos?: HitoFidelizacionDTO[];
   tarjetaActual: TarjetaActualFidelizacionDTO;
   tarjetasCompletadas: TarjetaCompletadaFidelizacionDTO[];
   recompensas: RecompensaFidelizacionDTO[];
