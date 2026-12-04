@@ -204,10 +204,6 @@ export default function ClientePortalPage() {
     setSearchParams({ tab });
     setMenuMovilAbierto(false);
   };
-  const [idReservaInvitado, setIdReservaInvitado] = useState('');
-  const [tokenReservaInvitado, setTokenReservaInvitado] = useState('');
-  const [errorVincularReserva, setErrorVincularReserva] = useState<string | null>(null);
-  const [reservaVinculada, setReservaVinculada] = useState(false);
   const [selloSeleccionado, setSelloSeleccionado] = useState<number | null>(null);
 
   const handleCerrarSesion = async () => {
