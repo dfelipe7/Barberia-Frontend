@@ -82,14 +82,14 @@ export default function StepServicios({
       </div>
 
       {errorDescuentos && (
-        <div className="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2" role="status">
+        <output className="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
           <span>No fue posible cargar las promociones. Intenta actualizar la información.</span>
           {onRetryDescuentos && (
             <button type="button" className="btn btn-sm btn-outline-warning" onClick={onRetryDescuentos}>
               Reintentar
             </button>
           )}
-        </div>
+        </output>
       )}
 
       {barberoFijo && (

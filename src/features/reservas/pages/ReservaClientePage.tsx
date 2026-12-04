@@ -367,6 +367,19 @@ const HeaderReservaCliente: React.FC<{
   );
 };
 
+function detectarRecargaNavegador(): boolean {
+  try {
+    const navEntries = performance.getEntriesByType('navigation');
+    if (navEntries.length > 0) {
+      const timing = navEntries[0] as PerformanceNavigationTiming;
+      return timing.type === 'reload';
+    }
+    return (performance as unknown as { navigation?: { type?: number } }).navigation?.type === 1;
+  } catch {
+    return false;
+  }
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -410,19 +423,7 @@ export const ReservaClientePage = () => {
   const borradorSesion = useMemo(() => {
     if (reservaId) return null;
 
-    // Detectar si fue una recarga del navegador (F5 / Refresh)
-    const esRecargaNavegador = (() => {
-      try {
-        const navEntries = performance.getEntriesByType('navigation');
-        if (navEntries.length > 0) {
-          const timing = navEntries[0] as PerformanceNavigationTiming;
-          return timing.type === 'reload';
-        }
-        return (performance as unknown as { navigation?: { type?: number } }).navigation?.type === 1;
-      } catch {
-        return false;
-      }
-    })();
+    const esRecargaNavegador = detectarRecargaNavegador();
 
     const esRetornoDeLogin = Boolean(initialState.desdeLogin);
 

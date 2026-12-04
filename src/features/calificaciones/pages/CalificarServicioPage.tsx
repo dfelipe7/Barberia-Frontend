@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock3, Scissors, Star } from 'lucide-react';
@@ -28,6 +28,20 @@ function formatearFecha(fecha: string): string {
     month: 'long',
     year: 'numeric',
   }).format(new Date(anio, mes - 1, dia, 12));
+}
+
+function validarUrlGoogleMaps(mapsUrl?: string | null): string | null {
+  if (!mapsUrl) return null;
+  try {
+    const url = new URL(mapsUrl);
+    const hostPermitido =
+      url.hostname === 'maps.app.goo.gl' ||
+      url.hostname === 'maps.google.com' ||
+      (url.hostname === 'www.google.com' && url.pathname.startsWith('/maps'));
+    return url.protocol === 'https:' && hostPermitido ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function CalificarServicioPage() {
@@ -68,7 +82,7 @@ export default function CalificarServicioPage() {
     return () => { vigente = false; };
   }, [token]);
 
-  const enviarCalificacion = async (event: FormEvent<HTMLFormElement>) => {
+  const enviarCalificacion = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token || estrellas < 1 || estrellas > 5 || enviando) return;
 
@@ -89,19 +103,79 @@ export default function CalificarServicioPage() {
 
   const urlInicio = negocioSlug ? '/' + encodeURIComponent(negocioSlug) : '/';
   const { mapsUrl } = useTenantBrand();
-  const urlGoogleMaps = (() => {
-    if (!mapsUrl) return null;
-    try {
-      const url = new URL(mapsUrl);
-      const hostPermitido =
-        url.hostname === 'maps.app.goo.gl' ||
-        url.hostname === 'maps.google.com' ||
-        (url.hostname === 'www.google.com' && url.pathname.startsWith('/maps'));
-      return url.protocol === 'https:' && hostPermitido ? url.toString() : null;
-    } catch {
-      return null;
+  const urlGoogleMaps = validarUrlGoogleMaps(mapsUrl);
+
+  const renderFormulario = () => {
+    if (cargando) {
+      return <output className="d-block text-center py-5">Validando tu invitación…</output>;
     }
-  })();
+    if (errorValidacion) {
+      return (
+        <div className="alert alert-warning mb-0" role="alert">
+          <p className="mb-3">{errorValidacion}</p>
+          <Link className="btn btn-outline-secondary btn-sm" to={urlInicio}>Ir a la barbería</Link>
+        </div>
+      );
+    }
+    if (!invitacion) return null;
+
+    return (
+      <>
+        <div className="rating-appointment-summary mb-4">
+          <div className="fw-semibold">{invitacion.reserva.negocio}</div>
+          <div>{invitacion.reserva.servicio} con {invitacion.reserva.barbero}</div>
+          <div className="small text-body-secondary d-flex align-items-center gap-2 mt-2">
+            <Clock3 size={15} aria-hidden="true" />
+            {formatearFecha(invitacion.reserva.fecha)} · {invitacion.reserva.horaInicio}
+          </div>
+        </div>
+
+        <form onSubmit={(event) => void enviarCalificacion(event)}>
+          <fieldset className="border-0 p-0 mb-4">
+            <legend className="form-label fw-semibold mb-2">¿Cuántas estrellas le das a tu servicio?</legend>
+            <div className="rating-star-picker" aria-label="Selecciona una calificación entre una y cinco estrellas">
+              {Array.from({ length: invitacion.estrellasMaximas }, (_, index) => {
+                const valor = index + 1;
+                return (
+                  <button
+                    key={valor}
+                    type="button"
+                    className={`rating-star-button${estrellas >= valor ? ' is-selected' : ''}`}
+                    aria-label={`${valor} ${valor === 1 ? 'estrella' : 'estrellas'}`}
+                    aria-pressed={estrellas === valor}
+                    onClick={() => setEstrellas(valor)}
+                  >
+                    <Star size={34} fill={estrellas >= valor ? 'currentColor' : 'none'} />
+                  </button>
+                );
+              })}
+            </div>
+            <div className="small text-body-secondary mt-2" aria-live="polite">
+              {estrellas ? `${estrellas} de ${invitacion.estrellasMaximas} estrellas` : 'Selecciona una calificación'}
+            </div>
+          </fieldset>
+
+          <label htmlFor="rating-comment" className="form-label fw-semibold">Comentario <span className="text-body-secondary fw-normal">(opcional)</span></label>
+                    <textarea
+                      id="rating-comment"
+                      className="form-control mb-1"
+                      rows={4}
+                      maxLength={500}
+                      value={comentario}
+                      onChange={(event) => setComentario(event.target.value)}
+                      placeholder="¿Qué fue lo que más te gustó?"
+                    />
+                    <div className="text-end small text-body-secondary mb-3">{comentario.length}/500</div>
+
+                    {errorEnvio && <div className="alert alert-warning py-2" role="alert">{errorEnvio}</div>}
+                    <button type="submit" className="btn btn-primary btn-lg w-100" disabled={estrellas === 0 || enviando}>
+                      {enviando ? 'Enviando…' : 'Enviar calificación'}
+                    </button>
+                    <p className="small text-body-secondary text-center mt-3 mb-0">Este enlace permite registrar una sola opinión.</p>
+                  </form>
+      </>
+    );
+  };
 
   return (
     <main className="rating-public-page">
@@ -133,70 +207,7 @@ export default function CalificarServicioPage() {
               <p className="rating-public-eyebrow mb-2">TU OPINIÓN NOS AYUDA</p>
               <h1 id="rating-title" className="h2 fw-bold mb-2">Califica tu experiencia</h1>
               <p className="text-body-secondary mb-4">Cuéntanos cómo te fue con el servicio que recibiste.</p>
-
-              {cargando ? (
-                <div className="text-center py-5" role="status">Validando tu invitación…</div>
-              ) : errorValidacion ? (
-                <div className="alert alert-warning mb-0" role="alert">
-                  <p className="mb-3">{errorValidacion}</p>
-                  <Link className="btn btn-outline-secondary btn-sm" to={urlInicio}>Ir a la barbería</Link>
-                </div>
-              ) : invitacion ? (
-                <>
-                  <div className="rating-appointment-summary mb-4">
-                    <div className="fw-semibold">{invitacion.reserva.negocio}</div>
-                    <div>{invitacion.reserva.servicio} con {invitacion.reserva.barbero}</div>
-                    <div className="small text-body-secondary d-flex align-items-center gap-2 mt-2">
-                      <Clock3 size={15} aria-hidden="true" />
-                      {formatearFecha(invitacion.reserva.fecha)} · {invitacion.reserva.horaInicio}
-                    </div>
-                  </div>
-
-                  <form onSubmit={(event) => void enviarCalificacion(event)}>
-                    <fieldset className="border-0 p-0 mb-4">
-                      <legend className="form-label fw-semibold mb-2">¿Cuántas estrellas le das a tu servicio?</legend>
-                      <div className="rating-star-picker" role="group" aria-label="Selecciona una calificación entre una y cinco estrellas">
-                        {Array.from({ length: invitacion.estrellasMaximas }, (_, index) => {
-                          const valor = index + 1;
-                          return (
-                            <button
-                              key={valor}
-                              type="button"
-                              className={`rating-star-button${estrellas >= valor ? ' is-selected' : ''}`}
-                              aria-label={`${valor} ${valor === 1 ? 'estrella' : 'estrellas'}`}
-                              aria-pressed={estrellas === valor}
-                              onClick={() => setEstrellas(valor)}
-                            >
-                              <Star size={34} fill={estrellas >= valor ? 'currentColor' : 'none'} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <div className="small text-body-secondary mt-2" aria-live="polite">
-                        {estrellas ? `${estrellas} de ${invitacion.estrellasMaximas} estrellas` : 'Selecciona una calificación'}
-                      </div>
-                    </fieldset>
-
-                    <label htmlFor="rating-comment" className="form-label fw-semibold">Comentario <span className="text-body-secondary fw-normal">(opcional)</span></label>
-                    <textarea
-                      id="rating-comment"
-                      className="form-control mb-1"
-                      rows={4}
-                      maxLength={500}
-                      value={comentario}
-                      onChange={(event) => setComentario(event.target.value)}
-                      placeholder="¿Qué fue lo que más te gustó?"
-                    />
-                    <div className="text-end small text-body-secondary mb-3">{comentario.length}/500</div>
-
-                    {errorEnvio && <div className="alert alert-warning py-2" role="alert">{errorEnvio}</div>}
-                    <button type="submit" className="btn btn-primary btn-lg w-100" disabled={estrellas === 0 || enviando}>
-                      {enviando ? 'Enviando…' : 'Enviar calificación'}
-                    </button>
-                    <p className="small text-body-secondary text-center mt-3 mb-0">Este enlace permite registrar una sola opinión.</p>
-                  </form>
-                </>
-              ) : null}
+              {renderFormulario()}
             </>
           )}
         </div>

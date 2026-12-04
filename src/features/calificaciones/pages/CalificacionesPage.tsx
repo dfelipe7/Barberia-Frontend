@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { MessageSquareText, RotateCcw, Star, ThumbsUp, UsersRound } from 'lucide-react';
 import { useAuth } from '../../../auth/AuthContext';
 import BackLink from '../../../shared/ui/BackLink';
@@ -47,18 +47,20 @@ function nombreCompleto(nombre: string, apellido: string | null): string {
   return `${nombre} ${apellido ?? ''}`.trim();
 }
 
-function DistribucionEstrellas({ distribucion, total }: { distribucion: DistribucionEstrellasDTO; total: number }) {
+function DistribucionEstrellas({ distribucion, total }: Readonly<{ distribucion: DistribucionEstrellasDTO; total: number }>) {
   return (
     <div className="ratings-distribution">
       {[5, 4, 3, 2, 1].map((estrella) => {
         const cantidad = distribucion[`estrellas${estrella}` as keyof DistribucionEstrellasDTO];
-        const porcentaje = total ? (cantidad / total) * 100 : 0;
         return (
           <div key={estrella} className="ratings-distribution__row">
             <span className="ratings-distribution__label"><Star size={13} fill="currentColor" /> {estrella}</span>
-            <div className="progress" role="progressbar" aria-label={`${cantidad} calificaciones de ${estrella} estrellas`} aria-valuenow={cantidad} aria-valuemin={0} aria-valuemax={total}>
-              <div className="progress-bar" style={{ width: `${porcentaje}%` }} />
-            </div>
+            <progress
+              className="w-100"
+              max={total > 0 ? total : 1}
+              value={total > 0 ? cantidad : 0}
+              aria-label={`${cantidad} calificaciones de ${estrella} estrellas`}
+            />
             <span className="ratings-distribution__count">{cantidad}</span>
           </div>
         );
@@ -80,7 +82,7 @@ export default function CalificacionesPage() {
   const servicios = useEstadisticasCalificacionesServicios(filtrosFechas, puedeConsultar);
   const listado = useListadoCalificaciones(filtroListado, puedeConsultar);
 
-  const aplicarFiltros = (event: FormEvent<HTMLFormElement>) => {
+  const aplicarFiltros = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorFiltro(null);
     if (borrador.desde && borrador.hasta && borrador.desde > borrador.hasta) {
@@ -120,6 +122,35 @@ export default function CalificacionesPage() {
   const cargando = general.isLoading || barberos.isLoading || servicios.isLoading || listado.isLoading;
   const paginas = listado.data?.paginacion;
   const nombreDistribucion = useMemo(() => general.data?.distribucion, [general.data?.distribucion]);
+
+  const renderOpiniones = () => {
+    if (listado.isLoading) {
+      return <p className="text-body-secondary py-3 mb-0">Cargando opiniones…</p>;
+    }
+    const datos = listado.data?.datos ?? [];
+    if (datos.length === 0) {
+      return <div className="ratings-page__empty">No hay opiniones que coincidan con estos filtros.</div>;
+    }
+    return (
+      <div className="ratings-review-list">
+        {datos.map((item) => (
+          <article className="ratings-review" key={item.id}>
+            <div className="ratings-review__top">
+              <div>
+                <div className="fw-bold">{nombreCompleto(item.cliente.nombre, item.cliente.apellido)}</div>
+                <div className="small text-body-secondary">{item.servicio.nombre} · {nombreCompleto(item.barbero.nombre, item.barbero.apellido)}</div>
+              </div>
+              <div className="ratings-review__score" aria-label={`${item.estrellas} de 5 estrellas`}>
+                {Array.from({ length: 5 }, (_, index) => <Star key={index} size={15} fill={index < item.estrellas ? 'currentColor' : 'none'} />)}
+              </div>
+            </div>
+            {item.comentario && <p className="ratings-review__comment mb-2">“{item.comentario}”</p>}
+            <div className="ratings-review__meta">Reserva #{item.reservaId} · {item.reserva.fecha} a las {item.reserva.horaInicio} · Opinión recibida {formatearFechaHora(item.creadoEn)}</div>
+          </article>
+        ))}
+      </div>
+    );
+  };
 
   if (!puedeConsultar) {
     return <main className="ratings-page"><div className="alert alert-warning">Esta sección está disponible para administración.</div></main>;
@@ -239,27 +270,7 @@ export default function CalificacionesPage() {
           </div>
           {paginas && <span className="badge text-bg-light border">Página {paginas.pagina} de {paginas.totalPaginas || 1}</span>}
         </div>
-        {listado.isLoading ? <p className="text-body-secondary py-3 mb-0">Cargando opiniones…</p> : (listado.data?.datos.length ?? 0) === 0 ? (
-          <div className="ratings-page__empty">No hay opiniones que coincidan con estos filtros.</div>
-        ) : (
-          <div className="ratings-review-list">
-            {listado.data?.datos.map((item) => (
-              <article className="ratings-review" key={item.id}>
-                <div className="ratings-review__top">
-                  <div>
-                    <div className="fw-bold">{nombreCompleto(item.cliente.nombre, item.cliente.apellido)}</div>
-                    <div className="small text-body-secondary">{item.servicio.nombre} · {nombreCompleto(item.barbero.nombre, item.barbero.apellido)}</div>
-                  </div>
-                  <div className="ratings-review__score" aria-label={`${item.estrellas} de 5 estrellas`}>
-                    {Array.from({ length: 5 }, (_, index) => <Star key={index} size={15} fill={index < item.estrellas ? 'currentColor' : 'none'} />)}
-                  </div>
-                </div>
-                {item.comentario && <p className="ratings-review__comment mb-2">“{item.comentario}”</p>}
-                <div className="ratings-review__meta">Reserva #{item.reservaId} · {item.reserva.fecha} a las {item.reserva.horaInicio} · Opinión recibida {formatearFechaHora(item.creadoEn)}</div>
-              </article>
-            ))}
-          </div>
-        )}
+        {renderOpiniones()}
         <div className="d-flex align-items-center justify-content-between gap-2 mt-3">
           <button type="button" className="btn btn-outline-secondary btn-sm" disabled={!paginas || paginas.pagina <= 1 || listado.isFetching} onClick={() => avanzarPagina(-1)}>Anterior</button>
           <span className="small text-body-secondary">{paginas ? `${paginas.total} en total` : ''}</span>
@@ -270,7 +281,7 @@ export default function CalificacionesPage() {
   );
 }
 
-function Metric({ icon, label, value, detail }: { icon: ReactNode; label: string; value: string | number; detail: string }) {
+function Metric({ icon, label, value, detail }: Readonly<{ icon: ReactNode; label: string; value: string | number; detail: string }>) {
   return (
     <article className="ratings-page__metric">
       <div className="ratings-page__metric-icon" aria-hidden="true">{icon}</div>

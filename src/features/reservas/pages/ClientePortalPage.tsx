@@ -130,6 +130,60 @@ function calcularRutaLoginCliente(slugActivo: string): string {
     : `/cliente/iniciar-sesion?returnTo=/cliente/mi-cuenta`;
 }
 
+function extraerDatosEnlaceInvitado(valor: string): { id?: string; token: string } {
+  const limpio = valor.trim();
+  const matchRuta = /\/c\/(\d+)\/([^/?#\s]+)/.exec(limpio);
+  if (matchRuta?.[1] && matchRuta?.[2]) {
+    return { id: matchRuta[1], token: matchRuta[2] };
+  }
+  try {
+    const url = new URL(limpio);
+    const tokenQuery = url.searchParams.get('token');
+    const idQuery = url.searchParams.get('id');
+    if (tokenQuery) {
+      return { id: idQuery?.trim() || undefined, token: tokenQuery.trim() };
+    }
+  } catch {
+    // No es URL completa; se usa el texto tal cual.
+  }
+  return { token: limpio };
+}
+
+function obtenerMetaRecompensa(recompensa: {
+  estado: string;
+  emitidaEn: string;
+  canjeadaEn?: string | null;
+  venceEn?: string | null;
+}) {
+  if (recompensa.estado === 'DISPONIBLE') {
+    return {
+      prefijo: 'Emitida ',
+      fecha: recompensa.emitidaEn,
+      claseEstado: ' is-available',
+      etiqueta: 'Disponible',
+    };
+  }
+  if (recompensa.estado === 'CANJEADA') {
+    return {
+      prefijo: 'Canjeada ',
+      fecha: recompensa.canjeadaEn ?? recompensa.emitidaEn,
+      claseEstado: '',
+      etiqueta: 'Canjeada',
+    };
+  }
+  return {
+    prefijo: 'Venció ',
+    fecha: recompensa.venceEn ?? recompensa.emitidaEn,
+    claseEstado: ' is-expired',
+    etiqueta: 'Vencida',
+  };
+}
+
+function textoEstadoHito(desbloqueado: boolean, faltan: number): string {
+  if (desbloqueado) return '✓ Alcanzado';
+  return faltan === 1 ? 'Falta 1 cita' : `Faltan ${faltan}`;
+}
+
 export default function ClientePortalPage() {
   const navigate = useNavigate();
   const { slug: paramSlug } = useParams<{ slug?: string }>();
@@ -238,25 +292,6 @@ export default function ClientePortalPage() {
     }
   };
 
-  const extraerDatosEnlaceInvitado = (valor: string): { id?: string; token: string } => {
-    const limpio = valor.trim();
-    const matchRuta = /\/c\/(\d+)\/([^/?#\s]+)/.exec(limpio);
-    if (matchRuta?.[1] && matchRuta?.[2]) {
-      return { id: matchRuta[1], token: matchRuta[2] };
-    }
-    try {
-      const url = new URL(limpio);
-      const tokenQuery = url.searchParams.get('token');
-      const idQuery = url.searchParams.get('id');
-      if (tokenQuery) {
-        return { id: idQuery?.trim() || undefined, token: tokenQuery.trim() };
-      }
-    } catch {
-      // No es URL completa; se usa el texto tal cual.
-    }
-    return { token: limpio };
-  };
-
   const handleCambioCodigoOEnlace = (valor: string) => {
     const { id, token } = extraerDatosEnlaceInvitado(valor);
     if (id && !idReservaInvitado.trim()) {
@@ -265,7 +300,7 @@ export default function ClientePortalPage() {
     setTokenReservaInvitado(id ? token : valor);
   };
 
-  const handleVincularReservaInvitado = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleVincularReservaInvitado = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorVincularReserva(null);
     setReservaVinculada(false);
@@ -1010,7 +1045,7 @@ export default function ClientePortalPage() {
                     </button>
                   </form>
                   {errorVincularReserva && <p className="cliente-fidelizacion__link-message is-error" role="alert">{errorVincularReserva}</p>}
-                  {reservaVinculada && <p className="cliente-fidelizacion__link-message is-success" role="status">La reserva quedó vinculada y tu tarjeta se actualizó.</p>}
+                  {reservaVinculada && <output className="cliente-fidelizacion__link-message is-success d-block">La reserva quedó vinculada y tu tarjeta se actualizó.</output>}
                 </section>
 
                 <article className="cliente-fidelizacion__card">
@@ -1051,9 +1086,8 @@ export default function ClientePortalPage() {
                     </span>
                   </div>
 
-                  <div
-                    className="cliente-fidelizacion__stamps"
-                    role="list"
+                  <ul
+                    className="cliente-fidelizacion__stamps list-unstyled mb-0"
                     aria-label={
                       tarjetaFidelizacion.tarjetaActual.insignias +
                       ' de ' +
@@ -1066,7 +1100,7 @@ export default function ClientePortalPage() {
                       const ganada = indice < tarjetaFidelizacion.tarjetaActual.insignias;
                       const hito = tarjetaFidelizacion.hitos?.find((h) => h.posicion === posicion);
                       return (
-                        <span
+                        <li
                           key={indice}
                           title={hito ? `Sello #${posicion}: ${hito.descripcion}` : `Sello #${posicion}`}
                           onClick={
@@ -1090,7 +1124,6 @@ export default function ClientePortalPage() {
                                 }
                               : undefined
                           }
-                          role="listitem"
                           aria-label={
                             'Insignia ' +
                             posicion +
@@ -1111,10 +1144,10 @@ export default function ClientePortalPage() {
                           >
                             {posicion}
                           </span>
-                        </span>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
 
                   {(() => {
                     if (selloSeleccionado === null) return null;
@@ -1162,39 +1195,18 @@ export default function ClientePortalPage() {
                             color: desbloqueado ? '#6ee7b7' : '#cbd5e1',
                           }}
                         >
-                          {desbloqueado
-                            ? '✓ Alcanzado'
-                            : faltan === 1
-                              ? 'Falta 1 cita'
-                              : `Faltan ${faltan}`}
+                          {textoEstadoHito(desbloqueado, faltan)}
                         </span>
                       </div>
                     );
                   })()}
 
-                  <div
-                    className="cliente-fidelizacion__progress-track"
-                    role="progressbar"
+                  <progress
+                    className="cliente-fidelizacion__progress-track w-100"
+                    max={tarjetaFidelizacion.meta > 0 ? tarjetaFidelizacion.meta : 1}
+                    value={tarjetaFidelizacion.tarjetaActual.insignias}
                     aria-label="Progreso de la tarjeta"
-                    aria-valuemin={0}
-                    aria-valuemax={tarjetaFidelizacion.meta}
-                    aria-valuenow={tarjetaFidelizacion.tarjetaActual.insignias}
-                  >
-                    <span
-                      className="cliente-fidelizacion__progress-fill"
-                      style={{
-                        width:
-                          Math.min(
-                            100,
-                            Math.round(
-                              (tarjetaFidelizacion.tarjetaActual.insignias /
-                                tarjetaFidelizacion.meta) *
-                                100,
-                            ),
-                          ) + '%',
-                      }}
-                    />
-                  </div>
+                  />
                   <p className="cliente-fidelizacion__card-footnote mb-0">
                     {tarjetaFidelizacion.tarjetaActual.faltan === 0
                       ? 'Tu recompensa ya está registrada en la sección de beneficios.'
@@ -1256,46 +1268,26 @@ export default function ClientePortalPage() {
                         </p>
                       ) : (
                         <ul className="cliente-fidelizacion__records">
-                          {tarjetaFidelizacion.recompensas.map((recompensa) => (
-                            <li key={recompensa.id}>
-                              <span className="cliente-fidelizacion__record-mark">
-                                <Gift size={16} />
-                              </span>
-                              <span className="cliente-fidelizacion__record-copy">
-                                <strong>{recompensa.descripcion}</strong>
-                                <small>
-                                  {recompensa.estado === 'DISPONIBLE'
-                                    ? 'Emitida '
-                                    : recompensa.estado === 'CANJEADA'
-                                      ? 'Canjeada '
-                                      : 'Venció '}
-                                  {formatearFechaTarjeta(
-                                    recompensa.estado === 'CANJEADA'
-                                      ? recompensa.canjeadaEn ?? recompensa.emitidaEn
-                                      : recompensa.estado === 'VENCIDA'
-                                        ? recompensa.venceEn ?? recompensa.emitidaEn
-                                        : recompensa.emitidaEn,
-                                  )}
-                                </small>
-                              </span>
-                              <span
-                                className={
-                                  'cliente-fidelizacion__reward-state' +
-                                  (recompensa.estado === 'DISPONIBLE'
-                                    ? ' is-available'
-                                    : recompensa.estado === 'VENCIDA'
-                                      ? ' is-expired'
-                                      : '')
-                                }
-                              >
-                                {recompensa.estado === 'DISPONIBLE'
-                                  ? 'Disponible'
-                                  : recompensa.estado === 'CANJEADA'
-                                    ? 'Canjeada'
-                                    : 'Vencida'}
-                              </span>
-                            </li>
-                          ))}
+                          {tarjetaFidelizacion.recompensas.map((recompensa) => {
+                            const info = obtenerMetaRecompensa(recompensa);
+                            return (
+                              <li key={recompensa.id}>
+                                <span className="cliente-fidelizacion__record-mark">
+                                  <Gift size={16} />
+                                </span>
+                                <span className="cliente-fidelizacion__record-copy">
+                                  <strong>{recompensa.descripcion}</strong>
+                                  <small>
+                                    {info.prefijo}
+                                    {formatearFechaTarjeta(info.fecha)}
+                                  </small>
+                                </span>
+                                <span className={'cliente-fidelizacion__reward-state' + info.claseEstado}>
+                                  {info.etiqueta}
+                                </span>
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </section>

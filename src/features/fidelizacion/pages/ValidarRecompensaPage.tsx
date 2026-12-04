@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { Check, Gift, Search, Settings } from 'lucide-react';
 import BackLink from '../../../shared/ui/BackLink';
@@ -35,7 +35,7 @@ export default function ValidarRecompensaPage() {
   const confirmar = useConfirm();
   const { showToast } = useToastContext();
 
-  const buscar = (event: FormEvent<HTMLFormElement>) => {
+  const buscar = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const valor = telefono.trim();
     setErrorFormulario(null);

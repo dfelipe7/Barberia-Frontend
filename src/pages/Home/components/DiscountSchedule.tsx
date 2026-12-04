@@ -27,16 +27,17 @@ export default function DiscountSchedule({
   aplicaLabel,
   noAplicaLabel,
 }: Readonly<DiscountScheduleProps>) {
-  if (!evaluacion || !evaluacion.descuento?.activo) return null;
+  if (!evaluacion?.descuento?.activo) return null;
   const descuento = evaluacion.descuento;
 
   const dias = ORDEN_DIAS
     .filter((dia) => descuento.diasSemana.includes(dia))
     .map((dia) => NOMBRE_DIA[dia]);
   const aplicaHoy = evaluacion.aplica && evaluacion.precioFinal !== null;
+  const textoAlterno = evaluacion.estado === 'NO_APLICA_DIA' ? 'No aplica hoy' : 'Promoción activa';
   const estado = aplicaHoy
-    ? aplicaLabel ?? '¡Aplica hoy!'
-    : noAplicaLabel ?? (evaluacion.estado === 'NO_APLICA_DIA' ? 'No aplica hoy' : 'Promoción activa');
+    ? (aplicaLabel ?? '¡Aplica hoy!')
+    : (noAplicaLabel ?? textoAlterno);
 
   return (
     <div
@@ -51,9 +52,9 @@ export default function DiscountSchedule({
         <CalendarDays size={13} aria-hidden="true" />
         {dias.length ? dias.join(', ') : 'Días por confirmar'}
       </span>
-      <span className="kyrios-discount-info__today" role="status">
+      <output className="kyrios-discount-info__today">
         {estado}
-      </span>
+      </output>
     </div>
   );
 }

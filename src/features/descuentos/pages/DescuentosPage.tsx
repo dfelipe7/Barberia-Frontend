@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type SyntheticEvent } from 'react';
 import { CalendarDays, Check, Pencil, Percent, Plus, Scissors, Package, X } from 'lucide-react';
 import { useProductosGestion } from '../../productos/api/productos.facade';
 import { useServiciosGestion } from '../../servicios/api/servicios.facade';
@@ -87,7 +87,7 @@ export default function DescuentosPage() {
     });
   };
 
-  const guardar = async (event: FormEvent<HTMLFormElement>) => {
+  const guardar = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!formulario) return;
     setErrorFormulario(null);
@@ -278,7 +278,7 @@ export default function DescuentosPage() {
 
               <div className="col-12">
                 <span className="form-label fw-semibold d-block">Días de aplicación</span>
-                <div className="d-flex flex-wrap gap-2" role="group" aria-label="Días en los que aplica el descuento">
+                <fieldset className="border-0 p-0 d-flex flex-wrap gap-2" aria-label="Días en los que aplica el descuento">
                   {DIAS.map((dia) => {
                     const seleccionado = formulario.diasSemana.includes(dia.value);
                     return (
@@ -295,7 +295,7 @@ export default function DescuentosPage() {
                       </button>
                     );
                   })}
-                </div>
+                </fieldset>
               </div>
             </div>
 
@@ -304,7 +304,10 @@ export default function DescuentosPage() {
             <div className="d-flex flex-wrap justify-content-end gap-2 mt-4">
               <button type="button" className="btn btn-outline-secondary" onClick={() => setFormulario(null)}>Cancelar</button>
               <button type="submit" className="btn btn-primary" disabled={enviando}>
-                {enviando ? 'Guardando…' : formulario.id ? 'Guardar cambios' : 'Crear descuento'}
+                {(() => {
+                  if (enviando) return 'Guardando…';
+                  return formulario.id ? 'Guardar cambios' : 'Crear descuento';
+                })()}
               </button>
             </div>
           </form>
@@ -313,16 +316,18 @@ export default function DescuentosPage() {
 
       <section className="card card-surface border-0 shadow-sm">
         <div className="card-body p-0">
-          {isLoading ? (
+          {isLoading && (
             <div className="py-5 text-center text-surface-muted">Cargando descuentos…</div>
-          ) : error ? (
+          )}
+          {!isLoading && Boolean(error) && (
             <div className="p-4">
               <div className="alert alert-warning mb-3" role="alert">
                 No fue posible cargar los descuentos. Verifica tu conexión e inténtalo de nuevo.
               </div>
               <button type="button" className="btn btn-outline-primary" onClick={() => void refetch()}>Reintentar</button>
             </div>
-          ) : descuentos.length === 0 ? (
+          )}
+          {!isLoading && !error && descuentos.length === 0 && (
             <div className="text-center p-5">
               <div className="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center mb-3" style={{ width: 56, height: 56 }}>
                 <Percent size={25} />
@@ -331,7 +336,8 @@ export default function DescuentosPage() {
               <p className="text-surface-muted mb-3">Crea una promoción para un producto o servicio y elige los días en que estará disponible.</p>
               <button type="button" className="btn btn-primary" onClick={iniciarCreacion}><Plus size={16} className="me-1" />Crear primer descuento</button>
             </div>
-          ) : (
+          )}
+          {!isLoading && !error && descuentos.length > 0 && (
             <div className="table-responsive">
               <table className="table discounts-page__table align-middle mb-0">
                 <thead>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type ReactNode, type SyntheticEvent } from 'react';
 import { CalendarDays, CheckCircle2, RotateCcw, TrendingUp, Wallet } from 'lucide-react';
 import { useAuth } from '../../../auth/AuthContext';
 import { useBarberosGestion } from '../../barberos/api/barberos.facade';
@@ -74,7 +74,7 @@ export default function ReportesPage() {
   const moneda = ingresos.data?.moneda ?? comisiones.data?.moneda ?? servicios.data?.moneda ?? 'COP';
   const errorConsulta = (esAdministrador && (ingresos.error || comisiones.error)) || servicios.error;
 
-  const aplicarFiltros = (event: FormEvent<HTMLFormElement>) => {
+  const aplicarFiltros = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorFiltro(null);
     if (borrador.desde && borrador.hasta && borrador.desde > borrador.hasta) {
@@ -117,8 +117,8 @@ export default function ReportesPage() {
     try {
       await pagarComision.mutateAsync(reservaId);
       showToast('success', 'El pago de la comisión quedó registrado.');
-    } catch (errorPago: unknown) {
-      showToast('danger', mapApiError(errorPago));
+    } catch (error_: unknown) {
+      showToast('danger', mapApiError(error_));
     }
   };
 
@@ -354,12 +354,12 @@ function MetricCard({
   label,
   value,
   detail,
-}: {
+}: Readonly<{
   icon: ReactNode;
   label: string;
   value: string;
   detail: string;
-}) {
+}>) {
   return (
     <article className="reportes-page__metric">
       <div className="d-flex align-items-center gap-3 mb-3">
@@ -376,11 +376,11 @@ function ReportesSection({
   title,
   subtitle,
   children,
-}: {
+}: Readonly<{
   title: string;
   subtitle: string;
   children: ReactNode;
-}) {
+}>) {
   return (
     <section className="reportes-page__section mb-4">
       <header className="reportes-page__section-header">
