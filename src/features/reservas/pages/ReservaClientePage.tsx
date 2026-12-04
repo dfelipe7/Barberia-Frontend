@@ -414,6 +414,32 @@ function resolverBorradorInicial(
   return guardado;
 }
 
+function resolverUltimoServicioCompletado(
+  tieneSesion: boolean,
+  reservas: ReadonlyArray<{ estado: string; fecha: string; hora: string; servicio: { id: number } }>,
+  serviciosActivos: ReadonlyArray<{ id: number }>,
+): number | null {
+  if (!tieneSesion) return null;
+  const completadas = reservas
+    .filter((r) => r.estado === 'COMPLETED')
+    .sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
+  const cita = completadas.find((c) => serviciosActivos.some((s) => s.id === c.servicio.id));
+  return cita?.servicio.id ?? null;
+}
+
+function servicioDisponibleParaBarbero<
+  T extends { estado: string; barberos?: unknown[] },
+>(
+  servicio: T,
+  barberoFijoId: number | null,
+  barberosConsulta: ReadonlyArray<{ id: number }> | undefined,
+): boolean {
+  if (servicio.estado !== 'ACTIVO') return false;
+  if (!servicio.barberos || servicio.barberos.length === 0) return false;
+  if (!barberoFijoId) return true;
+  return Boolean(barberosConsulta?.some((barbero) => barbero.id === barberoFijoId));
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -648,15 +674,13 @@ export const ReservaClientePage = () => {
 
   const barberoFijo = barberoFijoId ? todosLosBarberos.get(barberoFijoId) : null;
 
-  const serviciosActivos = servicios.filter((servicio, index) => {
-    if (servicio.estado !== 'ACTIVO') return false;
-    // Solo servicios que cuenten con al menos un barbero asignado y activo
-    if (!servicio.barberos || servicio.barberos.length === 0) return false;
-    if (!barberoFijoId) return true;
-    return consultasBarberosPorServicio[index]?.data?.some(
-      (barbero) => barbero.id === barberoFijoId,
-    );
-  });
+  const serviciosActivos = servicios.filter((servicio, index) =>
+    servicioDisponibleParaBarbero(
+      servicio,
+      barberoFijoId,
+      consultasBarberosPorServicio[index]?.data,
+    ),
+  );
   const cargandoServiciosDelBarbero = Boolean(barberoFijoId) && servicios.some(
     (servicio, index) =>
       servicio.estado === 'ACTIVO' && consultasBarberosPorServicio[index]?.isLoading,
@@ -665,18 +689,15 @@ export const ReservaClientePage = () => {
     (servicio, index) =>
       servicio.estado === 'ACTIVO' && consultasBarberosPorServicio[index]?.isError,
   );
-  const ultimoServicioCompletadoId = useMemo(() => {
-    if (!clienteSesion) return null;
-    const completadas = (misReservasData?.reservas ?? [])
-      .filter((r) => r.estado === 'COMPLETED')
-      .sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
-    for (const cita of completadas) {
-      if (serviciosActivos.some((s) => s.id === cita.servicio.id)) {
-        return cita.servicio.id;
-      }
-    }
-    return null;
-  }, [clienteSesion, misReservasData?.reservas, serviciosActivos]);
+  const ultimoServicioCompletadoId = useMemo(
+    () =>
+      resolverUltimoServicioCompletado(
+        Boolean(clienteSesion),
+        misReservasData?.reservas ?? [],
+        serviciosActivos,
+      ),
+    [clienteSesion, misReservasData?.reservas, serviciosActivos],
+  );
 
   const servicioIdEfectivo =
     servicioId ?? (!reservaId && paso === 1 ? ultimoServicioCompletadoId : null);

@@ -203,6 +203,61 @@ function textoProgresoFidelizacion(tarjeta: {
   return `Te faltan ${tarjeta.tarjetaActual.faltan}`;
 }
 
+function DetalleSelloSeleccionado({
+  selloSeleccionado,
+  hitos,
+  insignias,
+}: Readonly<{
+  selloSeleccionado: number | null;
+  hitos: Array<{ posicion: number; descripcion: string }>;
+  insignias: number;
+}>) {
+  if (selloSeleccionado === null) return null;
+  const hitoVisible = hitos.find((h) => h.posicion === selloSeleccionado);
+  if (!hitoVisible) return null;
+  const desbloqueado = hitoVisible.posicion <= insignias;
+  const faltan = hitoVisible.posicion - insignias;
+
+  return (
+    <div
+      className="d-flex align-items-center justify-content-between gap-2 rounded-3 px-3 py-2 mt-3 mb-3"
+      style={{
+        background: desbloqueado ? 'rgba(245, 215, 140, 0.14)' : 'rgba(255, 255, 255, 0.06)',
+        border: desbloqueado
+          ? '1px solid rgba(245, 215, 140, 0.45)'
+          : '1px solid rgba(255, 255, 255, 0.14)',
+        fontSize: '0.82rem',
+        color: '#f8fafc',
+      }}
+    >
+      <div className="d-flex align-items-center gap-2 min-w-0">
+        <span
+          className="rounded-pill px-2 fw-bold flex-shrink-0"
+          style={{
+            background: 'rgba(245, 215, 140, 0.22)',
+            color: '#f5d78c',
+            fontSize: '0.72rem',
+            lineHeight: '1.6',
+          }}
+        >
+          #{hitoVisible.posicion}
+        </span>
+        <Gift size={14} style={{ color: '#f5d78c' }} aria-hidden="true" />
+        <span className="text-truncate fw-medium">{hitoVisible.descripcion}</span>
+      </div>
+      <span
+        className="flex-shrink-0 fw-semibold"
+        style={{
+          fontSize: '0.72rem',
+          color: desbloqueado ? '#6ee7b7' : '#cbd5e1',
+        }}
+      >
+        {textoEstadoHito(desbloqueado, faltan)}
+      </span>
+    </div>
+  );
+}
+
 export default function ClientePortalPage() {
   const navigate = useNavigate();
   const { slug: paramSlug } = useParams<{ slug?: string }>();
@@ -1167,57 +1222,11 @@ export default function ClientePortalPage() {
                     })}
                   </ul>
 
-                  {(() => {
-                    if (selloSeleccionado === null) return null;
-                    const hitoVisible = (tarjetaFidelizacion.hitos ?? []).find(
-                      (h) => h.posicion === selloSeleccionado,
-                    );
-                    if (!hitoVisible) return null;
-                    const desbloqueado =
-                      hitoVisible.posicion <= tarjetaFidelizacion.tarjetaActual.insignias;
-                    const faltan =
-                      hitoVisible.posicion - tarjetaFidelizacion.tarjetaActual.insignias;
-                    return (
-                      <div
-                        className="d-flex align-items-center justify-content-between gap-2 rounded-3 px-3 py-2 mt-3 mb-3"
-                        style={{
-                          background: desbloqueado
-                            ? 'rgba(245, 215, 140, 0.14)'
-                            : 'rgba(255, 255, 255, 0.06)',
-                          border: desbloqueado
-                            ? '1px solid rgba(245, 215, 140, 0.45)'
-                            : '1px solid rgba(255, 255, 255, 0.14)',
-                          fontSize: '0.82rem',
-                          color: '#f8fafc',
-                        }}
-                      >
-                        <div className="d-flex align-items-center gap-2 min-w-0">
-                          <span
-                            className="rounded-pill px-2 fw-bold flex-shrink-0"
-                            style={{
-                              background: 'rgba(245, 215, 140, 0.22)',
-                              color: '#f5d78c',
-                              fontSize: '0.72rem',
-                              lineHeight: '1.6',
-                            }}
-                          >
-                            #{hitoVisible.posicion}
-                          </span>
-                          <Gift size={14} style={{ color: '#f5d78c' }} aria-hidden="true" />
-                          <span className="text-truncate fw-medium">{hitoVisible.descripcion}</span>
-                        </div>
-                        <span
-                          className="flex-shrink-0 fw-semibold"
-                          style={{
-                            fontSize: '0.72rem',
-                            color: desbloqueado ? '#6ee7b7' : '#cbd5e1',
-                          }}
-                        >
-                          {textoEstadoHito(desbloqueado, faltan)}
-                        </span>
-                      </div>
-                    );
-                  })()}
+                  <DetalleSelloSeleccionado
+                    selloSeleccionado={selloSeleccionado}
+                    hitos={tarjetaFidelizacion.hitos ?? []}
+                    insignias={tarjetaFidelizacion.tarjetaActual.insignias}
+                  />
 
                   <progress
                     className="cliente-fidelizacion__progress-track w-100"
