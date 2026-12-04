@@ -258,6 +258,87 @@ function DetalleSelloSeleccionado({
   );
 }
 
+function validarDatosReservaInvitado(
+  idTexto: string,
+  tokenTexto: string,
+): { reservaId: number; tokenGestion: string } | { error: string } {
+  const { id: idExtraido, token: tokenExtraido } = extraerDatosEnlaceInvitado(tokenTexto);
+  const reservaId = Number(idTexto.trim() || idExtraido);
+  if (!Number.isSafeInteger(reservaId) || reservaId <= 0) {
+    return { error: 'Escribe un número de reserva válido o pega el enlace de tu cita.' };
+  }
+  if (!tokenExtraido) {
+    return {
+      error: 'Ingresa el código de gestión o pega el enlace que recibiste por WhatsApp.',
+    };
+  }
+  return { reservaId, tokenGestion: tokenExtraido };
+}
+
+function SelloTarjetaFidelizacion({
+  posicion,
+  ganada,
+  hito,
+  seleccionado,
+  onToggle,
+}: Readonly<{
+  posicion: number;
+  ganada: boolean;
+  hito?: { posicion: number; descripcion: string };
+  seleccionado: boolean;
+  onToggle: (pos: number) => void;
+}>) {
+  const ariaSello =
+    `Insignia ${posicion}` +
+    (ganada ? ', ganada' : ', pendiente') +
+    (hito ? ` — Premio: ${hito.descripcion}` : '');
+
+  const contenidoSello = (
+    <>
+      {hito ? <Gift size={19} aria-hidden="true" /> : <Award size={19} aria-hidden="true" />}
+      <span
+        style={{
+          position: 'absolute',
+          bottom: '2px',
+          right: '5px',
+          fontSize: '0.6rem',
+          fontWeight: 700,
+          opacity: 0.75,
+        }}
+      >
+        {posicion}
+      </span>
+    </>
+  );
+
+  return (
+    <li
+      title={hito ? `Sello #${posicion}: ${hito.descripcion}` : `Sello #${posicion}`}
+      className={'cliente-fidelizacion__stamp position-relative' + (ganada ? ' is-earned' : '')}
+      style={
+        hito
+          ? { outline: seleccionado ? '2px solid #f5d78c' : 'none', outlineOffset: '2px' }
+          : undefined
+      }
+      aria-label={hito ? undefined : ariaSello}
+    >
+      {hito ? (
+        <button
+          type="button"
+          onClick={() => onToggle(posicion)}
+          aria-label={ariaSello}
+          className="w-100 h-100 border-0 bg-transparent p-0 d-flex align-items-center justify-content-center text-reset"
+          style={{ cursor: 'pointer' }}
+        >
+          {contenidoSello}
+        </button>
+      ) : (
+        contenidoSello
+      )}
+    </li>
+  );
+}
+
 export default function ClientePortalPage() {
   const navigate = useNavigate();
   const { slug: paramSlug } = useParams<{ slug?: string }>();
@@ -378,21 +459,13 @@ export default function ClientePortalPage() {
     e.preventDefault();
     setErrorVincularReserva(null);
     setReservaVinculada(false);
-    const { id: idExtraido, token: tokenExtraido } = extraerDatosEnlaceInvitado(tokenReservaInvitado);
-    const reservaId = Number(idReservaInvitado.trim() || idExtraido);
-    if (!Number.isSafeInteger(reservaId) || reservaId <= 0) {
-      setErrorVincularReserva('Escribe un número de reserva válido o pega el enlace de tu cita.');
-      return;
-    }
-    if (!tokenExtraido) {
-      setErrorVincularReserva('Ingresa el código de gestión o pega el enlace que recibiste por WhatsApp.');
+    const validacion = validarDatosReservaInvitado(idReservaInvitado, tokenReservaInvitado);
+    if ('error' in validacion) {
+      setErrorVincularReserva(validacion.error);
       return;
     }
     try {
-      await vincularReservaInvitado.mutateAsync({
-        reservaId,
-        tokenGestion: tokenExtraido,
-      });
+      await vincularReservaInvitado.mutateAsync(validacion);
       setIdReservaInvitado('');
       setTokenReservaInvitado('');
       setReservaVinculada(true);
@@ -1160,64 +1233,17 @@ export default function ClientePortalPage() {
                       const posicion = indice + 1;
                       const ganada = indice < tarjetaFidelizacion.tarjetaActual.insignias;
                       const hito = tarjetaFidelizacion.hitos?.find((h) => h.posicion === posicion);
-                      const ariaSello =
-                        'Insignia ' +
-                        posicion +
-                        (ganada ? ', ganada' : ', pendiente') +
-                        (hito ? ` — Premio: ${hito.descripcion}` : '');
-                      const contenidoSello = (
-                        <>
-                          {hito ? <Gift size={19} aria-hidden="true" /> : <Award size={19} aria-hidden="true" />}
-                          <span
-                            style={{
-                              position: 'absolute',
-                              bottom: '2px',
-                              right: '5px',
-                              fontSize: '0.6rem',
-                              fontWeight: 700,
-                              opacity: 0.75,
-                            }}
-                          >
-                            {posicion}
-                          </span>
-                        </>
-                      );
                       return (
-                        <li
-                          key={indice}
-                          title={hito ? `Sello #${posicion}: ${hito.descripcion}` : `Sello #${posicion}`}
-                          className={
-                            'cliente-fidelizacion__stamp position-relative' + (ganada ? ' is-earned' : '')
+                        <SelloTarjetaFidelizacion
+                          key={posicion}
+                          posicion={posicion}
+                          ganada={ganada}
+                          hito={hito}
+                          seleccionado={selloSeleccionado === posicion}
+                          onToggle={(pos) =>
+                            setSelloSeleccionado((prev) => (prev === pos ? null : pos))
                           }
-                          style={
-                            hito
-                              ? {
-                                  outline:
-                                    selloSeleccionado === posicion ? '2px solid #f5d78c' : 'none',
-                                  outlineOffset: '2px',
-                                }
-                              : undefined
-                          }
-                          aria-label={hito ? undefined : ariaSello}
-                        >
-                          {hito ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSelloSeleccionado((prev) =>
-                                  prev === posicion ? null : posicion,
-                                )
-                              }
-                              aria-label={ariaSello}
-                              className="w-100 h-100 border-0 bg-transparent p-0 d-flex align-items-center justify-content-center text-reset"
-                              style={{ cursor: 'pointer' }}
-                            >
-                              {contenidoSello}
-                            </button>
-                          ) : (
-                            contenidoSello
-                          )}
-                        </li>
+                        />
                       );
                     })}
                   </ul>

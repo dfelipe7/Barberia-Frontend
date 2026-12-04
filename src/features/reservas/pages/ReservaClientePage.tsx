@@ -440,6 +440,37 @@ function servicioDisponibleParaBarbero<
   return Boolean(barberosConsulta?.some((barbero) => barbero.id === barberoFijoId));
 }
 
+function resolverJornadaInicial(
+  horaSeleccionada: string | null,
+  manana: number,
+  tarde: number,
+  noche: number,
+): JornadaHorario | null {
+  if (horaSeleccionada) {
+    if (horaSeleccionada < '12:00') return 'manana';
+    return horaSeleccionada < '17:00' ? 'tarde' : 'noche';
+  }
+  if (manana > 0) return 'manana';
+  if (tarde > 0) return 'tarde';
+  return noche > 0 ? 'noche' : null;
+}
+
+function resolverFechaAutoSeleccion(
+  consultas: ReadonlyArray<{ isSuccess: boolean; data?: { slots: Array<{ available: boolean }> } }>,
+  fechasDeLaPagina: readonly string[],
+): string | null {
+  const primerIndiceConHoras = consultas.findIndex(
+    (c) => (c.data?.slots.filter((s) => s.available).length ?? 0) > 0,
+  );
+  if (primerIndiceConHoras !== -1 && fechasDeLaPagina[primerIndiceConHoras]) {
+    return fechasDeLaPagina[primerIndiceConHoras];
+  }
+  if (consultas.some((c) => c.isSuccess) && fechasDeLaPagina[0]) {
+    return fechasDeLaPagina[0];
+  }
+  return null;
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -768,16 +799,16 @@ export const ReservaClientePage = () => {
   const [jornadaSeleccionada, setJornadaSeleccionada] = useState<JornadaHorario>('manana');
 
   useEffect(() => {
-    if (horaSeleccionada) {
-      if (horaSeleccionada < '12:00') setJornadaSeleccionada('manana');
-      else if (horaSeleccionada < '17:00') setJornadaSeleccionada('tarde');
-      else setJornadaSeleccionada('noche');
-    } else if (horariosDisponibles.length > 0) {
-      if (horariosManana.length > 0) setJornadaSeleccionada('manana');
-      else if (horariosTarde.length > 0) setJornadaSeleccionada('tarde');
-      else if (horariosNoche.length > 0) setJornadaSeleccionada('noche');
+    const siguiente = resolverJornadaInicial(
+      horaSeleccionada,
+      horariosManana.length,
+      horariosTarde.length,
+      horariosNoche.length,
+    );
+    if (siguiente) {
+      setJornadaSeleccionada(siguiente);
     }
-  }, [fechaSeleccionada, horaSeleccionada, horariosDisponibles.length, horariosManana.length, horariosTarde.length, horariosNoche.length]);
+  }, [fechaSeleccionada, horaSeleccionada, horariosManana.length, horariosTarde.length, horariosNoche.length]);
   const consultasDisponibilidadFechas = useQueries({
     queries: fechasDeLaPagina.map((fecha) => {
       const filtro = servicioSeleccionado && barberoSeleccionado
@@ -808,20 +839,11 @@ export const ReservaClientePage = () => {
 
   // Auto-seleccionar la primera fecha disponible cuando se ingresa al paso 3
   useEffect(() => {
-    if (paso === 3 && !fechaSeleccionada && consultasDisponibilidadFechas.length > 0) {
-      const primerIndiceConHoras = consultasDisponibilidadFechas.findIndex(
-        (c) => (c.data?.slots.filter((s) => s.available).length ?? 0) > 0,
-      );
-      if (primerIndiceConHoras !== -1 && fechasDeLaPagina[primerIndiceConHoras]) {
-        setFechaSeleccionada(fechasDeLaPagina[primerIndiceConHoras]);
-        setHoraSeleccionada(null);
-      } else if (
-        consultasDisponibilidadFechas.some((c) => c.isSuccess) &&
-        fechasDeLaPagina[0]
-      ) {
-        setFechaSeleccionada(fechasDeLaPagina[0]);
-        setHoraSeleccionada(null);
-      }
+    if (paso !== 3 || fechaSeleccionada || consultasDisponibilidadFechas.length === 0) return;
+    const fechaAuto = resolverFechaAutoSeleccion(consultasDisponibilidadFechas, fechasDeLaPagina);
+    if (fechaAuto) {
+      setFechaSeleccionada(fechaAuto);
+      setHoraSeleccionada(null);
     }
   }, [paso, fechaSeleccionada, consultasDisponibilidadFechas, fechasDeLaPagina]);
 
