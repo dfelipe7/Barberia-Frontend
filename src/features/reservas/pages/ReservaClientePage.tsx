@@ -380,6 +380,40 @@ function detectarRecargaNavegador(): boolean {
   }
 }
 
+function resolverBorradorInicial(
+  reservaId: number | undefined,
+  desdeLogin: boolean | undefined,
+  idServicioInitial: number | null,
+  idBarberoInicialFijo: number | null,
+) {
+  if (reservaId) return null;
+
+  const esRecargaNavegador = detectarRecargaNavegador();
+  const esRetornoDeLogin = Boolean(desdeLogin);
+
+  if (!esRecargaNavegador && !esRetornoDeLogin) {
+    limpiarBorradorStorage();
+    return null;
+  }
+
+  const guardado = obtenerBorradorStorage();
+  if (!guardado) return null;
+
+  const cambiaServicio =
+    idServicioInitial && guardado.servicioId && idServicioInitial !== guardado.servicioId;
+  const cambiaBarberoFijo =
+    idBarberoInicialFijo &&
+    guardado.barberoFijoId &&
+    idBarberoInicialFijo !== guardado.barberoFijoId;
+
+  if (cambiaServicio || cambiaBarberoFijo) {
+    limpiarBorradorStorage();
+    return null;
+  }
+
+  return guardado;
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -420,34 +454,16 @@ export const ReservaClientePage = () => {
 
   // Obtener borrador de sesión activo ÚNICAMENTE si fue una recarga de la página (F5 / Refresh)
   // o si el usuario regresa tras iniciar sesión. Si navegó desde otra pantalla (Home, Navbar, etc.), se descarta e inicia limpio.
-  const borradorSesion = useMemo(() => {
-    if (reservaId) return null;
-
-    const esRecargaNavegador = detectarRecargaNavegador();
-
-    const esRetornoDeLogin = Boolean(initialState.desdeLogin);
-
-    // Si NO fue recarga ni retorno de login (ej. el usuario navegó desde Inicio o Menú), descartamos cualquier borrador anterior
-    if (!esRecargaNavegador && !esRetornoDeLogin) {
-      limpiarBorradorStorage();
-      return null;
-    }
-
-    const guardado = obtenerBorradorStorage();
-    if (!guardado) return null;
-
-    // Si viene una navegación explícita con datos diferentes al borrador, prevalece la nueva navegación
-    if (idServicioInitial && guardado.servicioId && idServicioInitial !== guardado.servicioId) {
-      limpiarBorradorStorage();
-      return null;
-    }
-    if (idBarberoInicialFijo && guardado.barberoFijoId && idBarberoInicialFijo !== guardado.barberoFijoId) {
-      limpiarBorradorStorage();
-      return null;
-    }
-
-    return guardado;
-  }, []);
+  const borradorSesion = useMemo(
+    () =>
+      resolverBorradorInicial(
+        reservaId,
+        initialState.desdeLogin,
+        idServicioInitial,
+        idBarberoInicialFijo,
+      ),
+    [],
+  );
 
   const [barberoFijoId, setBarberoFijoId] = useState<number | null>(
     () => idBarberoInicialFijo ?? (borradorSesion?.esOrigenBarbero ? borradorSesion.barberoFijoId : null),

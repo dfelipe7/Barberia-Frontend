@@ -184,6 +184,25 @@ function textoEstadoHito(desbloqueado: boolean, faltan: number): string {
   return faltan === 1 ? 'Falta 1 cita' : `Faltan ${faltan}`;
 }
 
+function textoProgresoFidelizacion(tarjeta: {
+  tarjetaActual: { insignias: number; faltan: number };
+  hitos?: Array<{ posicion: number; descripcion: string }>;
+}): string {
+  if (tarjeta.tarjetaActual.faltan === 0) {
+    return '¡Tarjeta completada!';
+  }
+  const proximoHito = (tarjeta.hitos ?? []).find(
+    (h) => h.posicion > tarjeta.tarjetaActual.insignias,
+  );
+  if (proximoHito) {
+    const faltanPremio = proximoHito.posicion - tarjeta.tarjetaActual.insignias;
+    const verbo = faltanPremio === 1 ? 'Falta' : 'Faltan';
+    const sustantivo = faltanPremio === 1 ? 'cita' : 'citas';
+    return `${verbo} ${faltanPremio} ${sustantivo} para: ${proximoHito.descripcion}`;
+  }
+  return `Te faltan ${tarjeta.tarjetaActual.faltan}`;
+}
+
 export default function ClientePortalPage() {
   const navigate = useNavigate();
   const { slug: paramSlug } = useParams<{ slug?: string }>();
@@ -1069,20 +1088,7 @@ export default function ClientePortalPage() {
                       </span>
                     </div>
                     <span className="cliente-fidelizacion__remaining">
-                      {(() => {
-                        if (tarjetaFidelizacion.tarjetaActual.faltan === 0) {
-                          return '¡Tarjeta completada!';
-                        }
-                        const proximoHito = (tarjetaFidelizacion.hitos ?? []).find(
-                          (h) => h.posicion > tarjetaFidelizacion.tarjetaActual.insignias,
-                        );
-                        if (proximoHito) {
-                          const faltanPremio =
-                            proximoHito.posicion - tarjetaFidelizacion.tarjetaActual.insignias;
-                          return `${faltanPremio === 1 ? 'Falta' : 'Faltan'} ${faltanPremio} ${faltanPremio === 1 ? 'cita' : 'citas'} para: ${proximoHito.descripcion}`;
-                        }
-                        return 'Te faltan ' + tarjetaFidelizacion.tarjetaActual.faltan;
-                      })()}
+                      {textoProgresoFidelizacion(tarjetaFidelizacion)}
                     </span>
                   </div>
 
@@ -1099,38 +1105,13 @@ export default function ClientePortalPage() {
                       const posicion = indice + 1;
                       const ganada = indice < tarjetaFidelizacion.tarjetaActual.insignias;
                       const hito = tarjetaFidelizacion.hitos?.find((h) => h.posicion === posicion);
-                      return (
-                        <li
-                          key={indice}
-                          title={hito ? `Sello #${posicion}: ${hito.descripcion}` : `Sello #${posicion}`}
-                          onClick={
-                            hito
-                              ? () =>
-                                  setSelloSeleccionado((prev) =>
-                                    prev === posicion ? null : posicion,
-                                  )
-                              : undefined
-                          }
-                          className={
-                            'cliente-fidelizacion__stamp position-relative' + (ganada ? ' is-earned' : '')
-                          }
-                          style={
-                            hito
-                              ? {
-                                  cursor: 'pointer',
-                                  outline:
-                                    selloSeleccionado === posicion ? '2px solid #f5d78c' : 'none',
-                                  outlineOffset: '2px',
-                                }
-                              : undefined
-                          }
-                          aria-label={
-                            'Insignia ' +
-                            posicion +
-                            (ganada ? ', ganada' : ', pendiente') +
-                            (hito ? ` — Premio: ${hito.descripcion}` : '')
-                          }
-                        >
+                      const ariaSello =
+                        'Insignia ' +
+                        posicion +
+                        (ganada ? ', ganada' : ', pendiente') +
+                        (hito ? ` — Premio: ${hito.descripcion}` : '');
+                      const contenidoSello = (
+                        <>
                           {hito ? <Gift size={19} aria-hidden="true" /> : <Award size={19} aria-hidden="true" />}
                           <span
                             style={{
@@ -1144,6 +1125,43 @@ export default function ClientePortalPage() {
                           >
                             {posicion}
                           </span>
+                        </>
+                      );
+                      return (
+                        <li
+                          key={indice}
+                          title={hito ? `Sello #${posicion}: ${hito.descripcion}` : `Sello #${posicion}`}
+                          className={
+                            'cliente-fidelizacion__stamp position-relative' + (ganada ? ' is-earned' : '')
+                          }
+                          style={
+                            hito
+                              ? {
+                                  outline:
+                                    selloSeleccionado === posicion ? '2px solid #f5d78c' : 'none',
+                                  outlineOffset: '2px',
+                                }
+                              : undefined
+                          }
+                          aria-label={hito ? undefined : ariaSello}
+                        >
+                          {hito ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelloSeleccionado((prev) =>
+                                  prev === posicion ? null : posicion,
+                                )
+                              }
+                              aria-label={ariaSello}
+                              className="w-100 h-100 border-0 bg-transparent p-0 d-flex align-items-center justify-content-center text-reset"
+                              style={{ cursor: 'pointer' }}
+                            >
+                              {contenidoSello}
+                            </button>
+                          ) : (
+                            contenidoSello
+                          )}
                         </li>
                       );
                     })}

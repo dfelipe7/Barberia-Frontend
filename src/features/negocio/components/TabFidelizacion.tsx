@@ -67,7 +67,7 @@ const FormularioFidelizacion: React.FC<FormularioFidelizacionProps> = ({ inicial
     .filter((h) => h.posicion >= 1 && h.posicion <= totalSellos && h.descripcion.length > 0)
     .sort((a, b) => a.posicion - b.posicion);
 
-  const handleGuardarConfiguracion = async (e: React.FormEvent) => {
+  const handleGuardarConfiguracion = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorForm(null);
 
@@ -88,6 +88,12 @@ const FormularioFidelizacion: React.FC<FormularioFidelizacionProps> = ({ inicial
       showToast('danger', msg);
     }
   };
+
+  const unidadPremio = hitosOrdenados.length === 1 ? 'premio configurado' : 'premios configurados';
+  const resumenHitos =
+    hitosOrdenados.length === 0
+      ? 'Toca cualquier sello para asignarle un premio.'
+      : `${hitosOrdenados.length} ${unidadPremio} · Toca cualquier sello para ver o editar su premio abajo.`;
 
   return (
     <form onSubmit={(e) => void handleGuardarConfiguracion(e)} className="d-flex flex-column gap-4">
@@ -137,50 +143,51 @@ const FormularioFidelizacion: React.FC<FormularioFidelizacionProps> = ({ inicial
           <span className="cliente-fidelizacion__cycle">{totalSellos} sellos</span>
         </div>
 
-        <div className="cliente-fidelizacion__stamps" role="list" aria-label="Casillas de la tarjeta">
+        <ul className="cliente-fidelizacion__stamps list-unstyled m-0 p-0" aria-label="Casillas de la tarjeta">
           {Array.from({ length: totalSellos }, (_, idx) => {
             const pos = idx + 1;
             const premio = premiosPorPosicion[pos]?.trim();
             const seleccionado = selloActivo === pos;
+            const tituloSello = premio ? `Sello #${pos}: ${premio}` : `Configurar sello #${pos}`;
+            const ariaSello = premio ? `Sello ${pos}: ${premio}` : `Sello ${pos}`;
             return (
-              <button
-                key={pos}
-                type="button"
-                onClick={() => seleccionarSello(pos)}
-                title={premio ? `Sello #${pos}: ${premio}` : `Configurar sello #${pos}`}
-                className={
-                  'cliente-fidelizacion__stamp border-0 position-relative' +
-                  (premio ? ' is-earned' : '')
-                }
-                style={{
-                  cursor: 'pointer',
-                  outline: seleccionado ? '2px solid #f5d78c' : 'none',
-                  outlineOffset: '2px',
-                }}
-                aria-label={`Sello ${pos}${premio ? `: ${premio}` : ''}`}
-              >
-                {premio ? <Gift size={19} aria-hidden="true" /> : <Award size={19} aria-hidden="true" />}
-                <span
+              <li key={pos} className="d-contents">
+                <button
+                  type="button"
+                  onClick={() => seleccionarSello(pos)}
+                  title={tituloSello}
+                  className={
+                    'cliente-fidelizacion__stamp border-0 position-relative' +
+                    (premio ? ' is-earned' : '')
+                  }
                   style={{
-                    position: 'absolute',
-                    bottom: '2px',
-                    right: '5px',
-                    fontSize: '0.62rem',
-                    fontWeight: 700,
-                    opacity: 0.85,
+                    cursor: 'pointer',
+                    outline: seleccionado ? '2px solid #f5d78c' : 'none',
+                    outlineOffset: '2px',
                   }}
+                  aria-label={ariaSello}
                 >
-                  {pos}
-                </span>
-              </button>
+                  {premio ? <Gift size={19} aria-hidden="true" /> : <Award size={19} aria-hidden="true" />}
+                  <span
+                    style={{
+                      position: 'absolute',
+                      bottom: '2px',
+                      right: '5px',
+                      fontSize: '0.62rem',
+                      fontWeight: 700,
+                      opacity: 0.85,
+                    }}
+                  >
+                    {pos}
+                  </span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
         <p className="small text-white-50 mb-0 mt-3">
-          {hitosOrdenados.length === 0
-            ? 'Toca cualquier sello para asignarle un premio.'
-            : `${hitosOrdenados.length} ${hitosOrdenados.length === 1 ? 'premio configurado' : 'premios configurados'} · Toca cualquier sello para ver o editar su premio abajo.`}
+          {resumenHitos}
         </p>
       </article>
 

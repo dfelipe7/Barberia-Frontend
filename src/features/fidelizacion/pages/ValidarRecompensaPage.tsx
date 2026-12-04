@@ -23,6 +23,27 @@ const estadoLabel: Record<RecompensaFidelizacionDTO['estado'], string> = {
   VENCIDA: 'Vencida',
 };
 
+const EMAIL_BUSQUEDA_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+
+function validarTerminoBusqueda(valor: string): string | null {
+  if (valor.includes('@')) {
+    return EMAIL_BUSQUEDA_REGEX.test(valor)
+      ? null
+      : 'Ingresa un correo electrónico válido.';
+  }
+  const soloDigitos = valor.replace(/\D/g, '');
+  if (soloDigitos.length < 7 || soloDigitos.length > 15) {
+    return 'Ingresa un teléfono válido o un correo electrónico para buscar al cliente.';
+  }
+  return null;
+}
+
+function formatearFaltanSellos(faltan: number, ciclo: number): string {
+  if (faltan === 0) return 'Ciclo completado';
+  const unidad = faltan === 1 ? 'sello' : 'sellos';
+  return `Le faltan ${faltan} ${unidad} para completar el ciclo #${ciclo}`;
+}
+
 export default function ValidarRecompensaPage() {
   const { roles } = useAuth();
   const puedeConfigurar = roles.includes('SUPERADMIN') || roles.includes('ADMINISTRADOR');
@@ -38,21 +59,11 @@ export default function ValidarRecompensaPage() {
   const buscar = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const valor = telefono.trim();
-    setErrorFormulario(null);
-    if (valor.includes('@')) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) {
-        setErrorFormulario('Ingresa un correo electrónico válido.');
-        return;
-      }
+    const errorValidacion = validarTerminoBusqueda(valor);
+    setErrorFormulario(errorValidacion);
+    if (!errorValidacion) {
       setTelefonoBuscado(valor);
-      return;
     }
-    const soloDigitos = valor.replace(/\D/g, '');
-    if (soloDigitos.length < 7 || soloDigitos.length > 15) {
-      setErrorFormulario('Ingresa un teléfono válido o un correo electrónico para buscar al cliente.');
-      return;
-    }
-    setTelefonoBuscado(valor);
   };
 
   const confirmarCanje = async (recompensa: RecompensaFidelizacionDTO) => {
@@ -79,6 +90,11 @@ export default function ValidarRecompensaPage() {
   const tarjetasCompletadas = consulta.data?.tarjetasCompletadas ?? [];
   const recompensas = consulta.data?.recompensas ?? [];
   const esNoEncontrado = isAxiosError(consulta.error) && consulta.error.response?.status === 404;
+  const mensajeErrorConsulta = esNoEncontrado
+    ? 'No se encontró ningún cliente con ese teléfono o correo en esta barbería.'
+    : 'No fue posible consultar las recompensas. Revisa la conexión e inténtalo de nuevo.';
+  const contactoCliente =
+    [cliente?.telefono, cliente?.email].filter(Boolean).join(' · ') || telefonoBuscado;
 
   return (
     <main className="fidelizacion-staff-page container-fluid py-4 px-3 px-lg-4">
@@ -151,9 +167,7 @@ export default function ValidarRecompensaPage() {
         {errorFormulario && <div className="alert alert-danger mt-3 mb-0" role="alert">{errorFormulario}</div>}
         {consulta.error && (
           <div className="alert alert-warning mt-3 mb-0" role="alert">
-            {esNoEncontrado
-              ? 'No se encontró ningún cliente con ese teléfono o correo en esta barbería.'
-              : 'No fue posible consultar las recompensas. Revisa la conexión e inténtalo de nuevo.'}
+            {mensajeErrorConsulta}
           </div>
         )}
       </section>
@@ -165,7 +179,7 @@ export default function ValidarRecompensaPage() {
               <span className="small text-surface-muted">Cliente</span>
               <h2 className="h5 fw-bold mb-1">{cliente.nombre} {cliente.apellido ?? ''}</h2>
               <p className="text-surface-muted mb-0">
-                {[cliente.telefono, cliente.email].filter(Boolean).join(' · ') || telefonoBuscado}
+                {contactoCliente}
               </p>
             </div>
             <div className="d-flex flex-wrap gap-2">
@@ -185,26 +199,15 @@ export default function ValidarRecompensaPage() {
 
           {tarjetaActual && (
             <div className="mb-3">
-              <div
-                className="progress"
-                role="progressbar"
+              <progress
+                className="w-100 d-block"
                 aria-label="Progreso de tarjeta del cliente"
-                aria-valuenow={tarjetaActual.insignias}
-                aria-valuemin={0}
-                aria-valuemax={metaTarjeta}
+                value={tarjetaActual.insignias}
+                max={metaTarjeta}
                 style={{ height: '8px' }}
-              >
-                <div
-                  className="progress-bar"
-                  style={{
-                    width: `${Math.min(100, Math.round((tarjetaActual.insignias / metaTarjeta) * 100))}%`,
-                  }}
-                />
-              </div>
+              />
               <small className="text-surface-muted d-block mt-1">
-                {tarjetaActual.faltan === 0
-                  ? 'Ciclo completado'
-                  : `Le faltan ${tarjetaActual.faltan} ${tarjetaActual.faltan === 1 ? 'sello' : 'sellos'} para completar el ciclo #${tarjetaActual.ciclo}`}
+                {formatearFaltanSellos(tarjetaActual.faltan, tarjetaActual.ciclo)}
               </small>
             </div>
           )}

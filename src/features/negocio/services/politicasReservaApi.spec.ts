@@ -8,6 +8,16 @@ describe('politicasReservaApi', () => {
     vi.restoreAllMocks();
   });
 
+  it('obtenerPoliticasPublicas debe llamar a GET /configuracion/politicas/publicas', async () => {
+    const mockPublicData = { reservaCancelacionAntelacionMinutos: 120 };
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: mockPublicData });
+
+    const result = await politicasReservaApi.obtenerPoliticasPublicas();
+
+    expect(apiClient.get).toHaveBeenCalledWith('/configuracion/politicas/publicas');
+    expect(result).toEqual(mockPublicData);
+  });
+
   it('obtenerPoliticas debe llamar a GET /configuracion/politicas', async () => {
     const mockData: PoliticasReserva = {
       reservaCancelacionAntelacionMinutos: 120,
