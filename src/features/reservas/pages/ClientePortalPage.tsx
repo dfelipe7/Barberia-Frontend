@@ -339,6 +339,107 @@ function SelloTarjetaFidelizacion({
   );
 }
 
+function FormularioVincularInvitado({
+  onVinculada,
+}: Readonly<{
+  onVinculada: () => void;
+}>) {
+  const vincularReservaInvitado = useVincularReservaInvitado();
+  const [idReservaInvitado, setIdReservaInvitado] = useState('');
+  const [tokenReservaInvitado, setTokenReservaInvitado] = useState('');
+  const [errorVincularReserva, setErrorVincularReserva] = useState<string | null>(null);
+  const [reservaVinculada, setReservaVinculada] = useState(false);
+
+  const handleCambioCodigoOEnlace = (valor: string) => {
+    const { id, token } = extraerDatosEnlaceInvitado(valor);
+    if (id && !idReservaInvitado.trim()) {
+      setIdReservaInvitado(id);
+    }
+    setTokenReservaInvitado(id ? token : valor);
+  };
+
+  const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorVincularReserva(null);
+    setReservaVinculada(false);
+    const validacion = validarDatosReservaInvitado(idReservaInvitado, tokenReservaInvitado);
+    if ('error' in validacion) {
+      setErrorVincularReserva(validacion.error);
+      return;
+    }
+    try {
+      await vincularReservaInvitado.mutateAsync(validacion);
+      setIdReservaInvitado('');
+      setTokenReservaInvitado('');
+      setReservaVinculada(true);
+      onVinculada();
+    } catch {
+      setErrorVincularReserva(
+        'No pudimos verificar esa reserva. Revisa el número y el código de gestión e inténtalo de nuevo.',
+      );
+    }
+  };
+
+  return (
+    <section className="cliente-fidelizacion__link-card" aria-labelledby="vincular-reserva-titulo">
+      <div>
+        <span className="cliente-fidelizacion__eyebrow">¿Reservaste como invitado?</span>
+        <h3 id="vincular-reserva-titulo" className="h6 fw-bold mb-1">
+          Vincula una cita completada a tu tarjeta
+        </h3>
+        <p className="small text-muted mb-0">
+          Pega el <strong>enlace de tu cita que recibiste por WhatsApp</strong> (se completará solo) o ingresa el número de reserva y el código final del enlace.
+        </p>
+      </div>
+      <form className="cliente-fidelizacion__link-form" onSubmit={handleSubmit}>
+        <label className="visually-hidden" htmlFor="reserva-invitado-id">Número de reserva</label>
+        <input
+          id="reserva-invitado-id"
+          className="form-control"
+          type="number"
+          min="1"
+          step="1"
+          inputMode="numeric"
+          placeholder="N.º de reserva (ej. 89)"
+          value={idReservaInvitado}
+          onChange={(event) => setIdReservaInvitado(event.target.value)}
+          disabled={vincularReservaInvitado.isPending}
+          required
+        />
+        <label className="visually-hidden" htmlFor="reserva-invitado-token">Código o enlace de la cita</label>
+        <input
+          id="reserva-invitado-token"
+          className="form-control"
+          type="text"
+          autoComplete="off"
+          placeholder="Pega el código o el enlace de WhatsApp"
+          value={tokenReservaInvitado}
+          onChange={(event) => handleCambioCodigoOEnlace(event.target.value)}
+          disabled={vincularReservaInvitado.isPending}
+          required
+        />
+        <button
+          className="btn btn-primary"
+          type="submit"
+          disabled={vincularReservaInvitado.isPending}
+        >
+          {vincularReservaInvitado.isPending ? 'Verificando…' : 'Vincular reserva'}
+        </button>
+      </form>
+      {errorVincularReserva && (
+        <p className="cliente-fidelizacion__link-message is-error" role="alert">
+          {errorVincularReserva}
+        </p>
+      )}
+      {reservaVinculada && (
+        <output className="cliente-fidelizacion__link-message is-success d-block">
+          La reserva quedó vinculada y tu tarjeta se actualizó.
+        </output>
+      )}
+    </section>
+  );
+}
+
 export default function ClientePortalPage() {
   const navigate = useNavigate();
   const { slug: paramSlug } = useParams<{ slug?: string }>();
@@ -394,17 +495,12 @@ export default function ClientePortalPage() {
     ? formatearAntelacionCancelacion(politicasPublicas.reservaCancelacionAntelacionMinutos)
     : null;
   const actualizarPerfil = useActualizarPerfilCliente();
-  const vincularReservaInvitado = useVincularReservaInvitado();
 
   // Estado del formulario de perfil
   const [telefonoEditado, setTelefonoEditado] = useState<string | null>(null);
   const telefono = telefonoEditado ?? perfil?.telefono ?? '';
   const [guardadoExitoso, setGuardadoExitoso] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
-  const [idReservaInvitado, setIdReservaInvitado] = useState('');
-  const [tokenReservaInvitado, setTokenReservaInvitado] = useState('');
-  const [errorVincularReserva, setErrorVincularReserva] = useState<string | null>(null);
-  const [reservaVinculada, setReservaVinculada] = useState(false);
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
   const [sidebarContraido, setSidebarContraido] = useState(false);
   useBodyScrollLock(menuMovilAbierto);
@@ -444,36 +540,6 @@ export default function ClientePortalPage() {
       setTimeout(() => setGuardadoExitoso(false), 4000);
     } catch (err) {
       setErrorGuardado(mapApiError(err));
-    }
-  };
-
-  const handleCambioCodigoOEnlace = (valor: string) => {
-    const { id, token } = extraerDatosEnlaceInvitado(valor);
-    if (id && !idReservaInvitado.trim()) {
-      setIdReservaInvitado(id);
-    }
-    setTokenReservaInvitado(id ? token : valor);
-  };
-
-  const handleVincularReservaInvitado = async (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setErrorVincularReserva(null);
-    setReservaVinculada(false);
-    const validacion = validarDatosReservaInvitado(idReservaInvitado, tokenReservaInvitado);
-    if ('error' in validacion) {
-      setErrorVincularReserva(validacion.error);
-      return;
-    }
-    try {
-      await vincularReservaInvitado.mutateAsync(validacion);
-      setIdReservaInvitado('');
-      setTokenReservaInvitado('');
-      setReservaVinculada(true);
-      void refetchTarjeta();
-    } catch {
-      setErrorVincularReserva(
-        'No pudimos verificar esa reserva. Revisa el número y el código de gestión e inténtalo de nuevo.',
-      );
     }
   };
 
@@ -1146,54 +1212,7 @@ export default function ClientePortalPage() {
 
             {!cargandoTarjeta && !errorTarjeta && tarjetaFidelizacion && (
               <>
-                <section className="cliente-fidelizacion__link-card" aria-labelledby="vincular-reserva-titulo">
-                  <div>
-                    <span className="cliente-fidelizacion__eyebrow">¿Reservaste como invitado?</span>
-                    <h3 id="vincular-reserva-titulo" className="h6 fw-bold mb-1">
-                      Vincula una cita completada a tu tarjeta
-                    </h3>
-                    <p className="small text-muted mb-0">
-                      Pega el <strong>enlace de tu cita que recibiste por WhatsApp</strong> (se completará solo) o ingresa el número de reserva y el código final del enlace.
-                    </p>
-                  </div>
-                  <form className="cliente-fidelizacion__link-form" onSubmit={handleVincularReservaInvitado}>
-                    <label className="visually-hidden" htmlFor="reserva-invitado-id">Número de reserva</label>
-                    <input
-                      id="reserva-invitado-id"
-                      className="form-control"
-                      type="number"
-                      min="1"
-                      step="1"
-                      inputMode="numeric"
-                      placeholder="N.º de reserva (ej. 89)"
-                      value={idReservaInvitado}
-                      onChange={(event) => setIdReservaInvitado(event.target.value)}
-                      disabled={vincularReservaInvitado.isPending}
-                      required
-                    />
-                    <label className="visually-hidden" htmlFor="reserva-invitado-token">Código o enlace de la cita</label>
-                    <input
-                      id="reserva-invitado-token"
-                      className="form-control"
-                      type="text"
-                      autoComplete="off"
-                      placeholder="Pega el código o el enlace de WhatsApp"
-                      value={tokenReservaInvitado}
-                      onChange={(event) => handleCambioCodigoOEnlace(event.target.value)}
-                      disabled={vincularReservaInvitado.isPending}
-                      required
-                    />
-                    <button
-                      className="btn btn-primary"
-                      type="submit"
-                      disabled={vincularReservaInvitado.isPending}
-                    >
-                      {vincularReservaInvitado.isPending ? 'Verificando…' : 'Vincular reserva'}
-                    </button>
-                  </form>
-                  {errorVincularReserva && <p className="cliente-fidelizacion__link-message is-error" role="alert">{errorVincularReserva}</p>}
-                  {reservaVinculada && <output className="cliente-fidelizacion__link-message is-success d-block">La reserva quedó vinculada y tu tarjeta se actualizó.</output>}
-                </section>
+                <FormularioVincularInvitado onVinculada={() => void refetchTarjeta()} />
 
                 <article className="cliente-fidelizacion__card">
                   <div className="cliente-fidelizacion__card-top">

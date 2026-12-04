@@ -471,6 +471,65 @@ function resolverFechaAutoSeleccion(
   return null;
 }
 
+function resolverTokenInvitadoConfirmacion(
+  reservaId: number | undefined,
+  searchParams: URLSearchParams,
+  locationState: unknown,
+): string | null {
+  if (!reservaId) return null;
+  const stateToken = (locationState as { token?: string } | null)?.token;
+  return (
+    reservasService.obtenerTokenGestionInvitado(reservaId) ||
+    searchParams.get('token') ||
+    stateToken ||
+    null
+  );
+}
+
+async function ejecutarConfirmacionReserva(params: {
+  reservaId: number | undefined;
+  clienteSesion: unknown;
+  tokenInvitado: string | null;
+  datosModificados: { barberoId: number; fecha: string; hora: string };
+  datosCreacion: Parameters<typeof reservasService.crearReserva>[0];
+  modificarReserva: (args: {
+    id: number;
+    datos: { barberoId: number; fecha: string; hora: string };
+  }) => Promise<unknown>;
+  modificarInvitado: (args: {
+    id: number;
+    token: string;
+    datos: { barberoId: number; fecha: string; hora: string };
+  }) => Promise<unknown>;
+  crearReserva: (
+    datos: Parameters<typeof reservasService.crearReserva>[0],
+  ) => Promise<ReservaCreadaDTO>;
+  onModificada: () => void;
+  onCreada: (resultado: ReservaCreadaDTO) => void;
+}): Promise<void> {
+  if (params.reservaId) {
+    if (params.clienteSesion) {
+      await params.modificarReserva({ id: params.reservaId, datos: params.datosModificados });
+    } else if (params.tokenInvitado) {
+      await params.modificarInvitado({
+        id: params.reservaId,
+        token: params.tokenInvitado,
+        datos: params.datosModificados,
+      });
+    }
+    limpiarBorradorStorage();
+    params.onModificada();
+    return;
+  }
+
+  const resultado = await params.crearReserva(params.datosCreacion);
+  limpiarBorradorStorage();
+  if (resultado.tokenGestion) {
+    reservasService.guardarTokenGestionInvitado(resultado.id, resultado.tokenGestion);
+  }
+  params.onCreada(resultado);
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -956,11 +1015,11 @@ export const ReservaClientePage = () => {
   };
 
   const confirmarReserva = async () => {
-    const tokenInvitado = reservaId
-      ? reservasService.obtenerTokenGestionInvitado(reservaId) ||
-        searchParams.get('token') ||
-        (location.state as any)?.token
-      : null;
+    const tokenInvitado = resolverTokenInvitadoConfirmacion(
+      reservaId,
+      searchParams,
+      location.state,
+    );
 
     const validacion = validarConfirmacion({
       servicioSeleccionado,
@@ -986,28 +1045,25 @@ export const ReservaClientePage = () => {
     setErrorContacto(null);
 
     try {
-      if (reservaId) {
-        const datosModificados = {
+      await ejecutarConfirmacionReserva({
+        reservaId,
+        clienteSesion,
+        tokenInvitado,
+        datosModificados: {
           barberoId: barberoSeleccionado!.id,
           fecha: fechaSeleccionada!,
           hora: horaSeleccionada!,
-        };
-        if (clienteSesion) {
-          await modificarReserva.mutateAsync({ id: reservaId, datos: datosModificados });
-        } else if (tokenInvitado) {
-          await modificarInvitado.mutateAsync({ id: reservaId, token: tokenInvitado, datos: datosModificados });
-        }
-        limpiarBorradorStorage();
-        setReservaModificada(true);
-      } else {
-        const resultado = await crearReserva.mutateAsync(validacion.datos);
-        limpiarBorradorStorage();
-        if (resultado.tokenGestion) {
-          reservasService.guardarTokenGestionInvitado(resultado.id, resultado.tokenGestion);
-        }
-        setReservaCreada(resultado);
-        actualizarParametros({ reservaId: String(resultado.id) });
-      }
+        },
+        datosCreacion: validacion.datos,
+        modificarReserva: (args) => modificarReserva.mutateAsync(args),
+        modificarInvitado: (args) => modificarInvitado.mutateAsync(args),
+        crearReserva: (datos) => crearReserva.mutateAsync(datos),
+        onModificada: () => setReservaModificada(true),
+        onCreada: (resultado) => {
+          setReservaCreada(resultado);
+          actualizarParametros({ reservaId: String(resultado.id) });
+        },
+      });
     } catch {
       // El error de API se muestra en el resumen.
     }
