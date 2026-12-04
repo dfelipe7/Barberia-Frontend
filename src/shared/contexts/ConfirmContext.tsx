@@ -7,6 +7,8 @@ export interface ConfirmOptions {
   message: string | React.ReactNode;
   confirmLabel?: string;   // default 'Confirmar'
   cancelLabel?: string;    // default 'Cancelar'
+  hideCancel?: boolean;
+  hideConfirmIcon?: boolean;
   variant?: 'danger' | 'warning' | 'primary';  // color botón confirmar
   icon?: React.ReactNode;
 }
@@ -72,6 +74,8 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
           message={current.options.message}
           confirmLabel={current.options.confirmLabel}
           cancelLabel={current.options.cancelLabel}
+          hideCancel={current.options.hideCancel}
+          hideConfirmIcon={current.options.hideConfirmIcon}
           variant={current.options.variant}
           icon={current.options.icon}
           onConfirm={handleConfirm}

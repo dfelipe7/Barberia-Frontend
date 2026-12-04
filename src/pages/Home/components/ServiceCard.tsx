@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Maximize2, Heart, Share2, X, Clock, Check, Calendar, ArrowRight } from 'lucide-react';
 import type { Servicio } from '../../../features/servicios/types/servicios.types';
+import type { DescuentoAplicableDTO } from '../../../features/descuentos/api/descuentos.dto';
 import { obtenerUrlFoto } from '../../../shared/lib/obtenerUrlFoto';
 import Modal from '../../../shared/ui/Modal';
+import DiscountSchedule from './DiscountSchedule';
 import './ServiceDetailModal.css';
 
 interface ServiceCardProps {
   servicio: Servicio;
+  evaluacionDescuento?: DescuentoAplicableDTO;
   onReservar: (servicio: Servicio) => void;
 }
 
@@ -38,12 +41,19 @@ const ServicioImg: React.FC<{ src: string; nombre: string }> = ({ src, nombre })
 
 export const ServiceCard: React.FC<ServiceCardProps> = ({
   servicio,
+  evaluacionDescuento,
   onReservar,
 }) => {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [esFavorito, setEsFavorito] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const fotoCompleta = obtenerUrlFoto(servicio.fotoUrl);
+  const descuentoAplicado = Boolean(
+    evaluacionDescuento?.aplica && evaluacionDescuento.precioFinal !== null,
+  );
+  const precioFinal = descuentoAplicado
+    ? Number(evaluacionDescuento?.precioFinal)
+    : servicio.precio;
 
   const formatPrecio = (precio: number) => {
     return new Intl.NumberFormat('es-CO', {
@@ -52,6 +62,13 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
       maximumFractionDigits: 0,
     }).format(precio);
   };
+
+  const renderPrecio = () => descuentoAplicado ? (
+    <span className="kyrios-discount-price">
+      <del>{formatPrecio(servicio.precio)}</del>
+      <strong>{formatPrecio(precioFinal)}</strong>
+    </span>
+  ) : formatPrecio(servicio.precio);
 
   const handleShare = async () => {
     try {
@@ -103,13 +120,14 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
               {servicio.nombre}
             </h3>
             <span className="kyrios-service-price">
-              {formatPrecio(servicio.precio)}
+              {renderPrecio()}
             </span>
           </div>
 
           {/* Fila central: Categoría / Etiqueta y breve descripción con 'Ver más' */}
           <div className="kyrios-service-content">
             <span className="kyrios-service-category-tag">Servicio</span>
+            <DiscountSchedule evaluacion={evaluacionDescuento} />
             {servicio.descripcion ? (
               <p className="kyrios-service-desc">{servicio.descripcion}</p>
             ) : null}
@@ -224,13 +242,15 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
             {/* Barra de Precio y Duración */}
             <div className="service-modal-pricing-bar">
               <span className="service-modal-price">
-                {formatPrecio(servicio.precio)}
+                {renderPrecio()}
               </span>
               <div className="service-modal-duration-badge">
                 <Clock size={15} />
                 <span>{servicio.duracionMinutos} minutos</span>
               </div>
             </div>
+
+            <DiscountSchedule evaluacion={evaluacionDescuento} />
 
             {/* Descripción del servicio directamente desde el backend */}
             {servicio.descripcion && (

@@ -75,7 +75,7 @@ export default function StepBarberos({
           <div className="d-flex align-items-center gap-2 mb-1">
             <span className="booking-step-badge">Paso 2</span>
             <h2 id="seleccionar-barbero-titulo" className="h4 fw-bold mb-0">
-              Elige a tu barbero
+              Elige a tu colaborador
             </h2>
           </div>
           <p className="small text-surface-muted mb-0">
@@ -96,7 +96,7 @@ export default function StepBarberos({
 
       {consultaBarberosServicio?.isLoading && (
         <output className="d-flex justify-content-center py-5 w-100">
-          <KyriosSpinner size="md" mensaje="Cargando barberos habilitados para el servicio..." />
+          <KyriosSpinner size="md" mensaje="Cargando colaboradores habilitados para el servicio..." />
         </output>
       )}
 
@@ -115,7 +115,7 @@ export default function StepBarberos({
       )}
 
       {consultaBarberosServicio?.isSuccess && barberosDelServicio.length === 0 && (
-        <p className="alert alert-light border mb-0">No hay barberos para este servicio.</p>
+        <p className="alert alert-light border mb-0">No hay colaboradores disponibles para este servicio.</p>
       )}
 
       {barberosDelServicio.length > 0 && (

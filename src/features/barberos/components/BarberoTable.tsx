@@ -38,12 +38,12 @@ function puedeGestionarBarbero(rolActor: Rol, barbero: BarberoGestion, currentUs
 
 function resolverEtiquetaRolBarbero(barbero: BarberoGestion): string {
   if (barbero.estado !== 'ACTIVO') {
-    return 'Activar rol de barbero';
+    return 'Activar rol de colaborador';
   }
   if (barbero.esAdministrador && barbero.estadoAdmin === 'ACTIVO') {
     return 'Desactivar rol (sigue como admin)';
   }
-  return 'Desactivar rol de barbero';
+  return 'Desactivar rol de colaborador';
 }
 
 function resolverIconoRolBarbero(isCurrentUpdating: boolean, estadoBarberoActivo: boolean) {
@@ -64,20 +64,22 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
   isUpdatingId,
   isUpdatingGlobalId: _isUpdatingGlobalId,
 }) => {
-  const isMobile = useMediaQuery('(max-width: 767.98px)');
+  const isMobile = useMediaQuery('(max-width: 1199.98px)');
 
   const columns: Column<BarberoGestion>[] = [
     {
       key: 'barbero',
-      header: 'Barbero',
+      header: 'Colaborador',
       render: (barbero) => (
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
           <UserAvatar nombre={barbero.nombre} apellido={barbero.apellido} fotoUrl={barbero.fotoUrl} size={36} />
-          <div>
-            <span className="fw-semibold d-block">
+          <div style={{ minWidth: 0, maxWidth: '210px' }}>
+            <span className="fw-semibold d-block text-truncate">
               {barbero.nombre} {barbero.apellido}
             </span>
-            <span className="text-muted small d-none d-sm-block">{barbero.email}</span>
+            <span className="text-muted small d-none d-sm-block text-truncate" title={barbero.email}>
+              {barbero.email}
+            </span>
           </div>
         </div>
       ),
@@ -87,7 +89,7 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
       header: 'Comisión',
       className: 'text-center',
       render: (barbero) => (
-        <span className="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1 fs-6">
+        <span className="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">
           {barbero.porcentajeComision}%
         </span>
       ),
@@ -98,7 +100,7 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
       className: 'text-center',
       render: (barbero) => (
         <div className="d-flex flex-wrap justify-content-center gap-1">
-          <span className="badge bg-info text-dark">BARBERO</span>
+          <span className="badge bg-info text-dark">COLABORADOR</span>
           {barbero.esAdministrador && (
             <span className="badge bg-warning text-dark">ADMIN</span>
           )}
@@ -117,7 +119,7 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
     },
     {
       key: 'estado',
-      header: 'Rol Barbero',
+      header: 'Rol del colaborador',
       className: 'text-center d-none d-lg-table-cell',
       render: (barbero) => (
         <StatusBadge estado={barbero.estado} tone="role" />
@@ -183,13 +185,13 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
               ),
             title:
               barbero.estado === 'ACTIVO'
-                ? 'Desactivar rol de barbero'
-                : 'Activar rol de barbero',
+                ? 'Desactivar rol de colaborador'
+                : 'Activar rol de colaborador',
           },
         ];
 
         return (
-          <div className="d-inline-flex align-items-center justify-content-center gap-2">
+          <div className="d-inline-flex flex-wrap align-items-center justify-content-center gap-2">
             <AccionesDropdown
               label="Gestión de Perfil"
               icon={<UserCog size={15} />}
@@ -219,10 +221,10 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
           <div className="mb-3 text-muted" style={{ opacity: 0.4 }}>
             <Scissors size={48} />
           </div>
-          <h5 className="fw-semibold text-muted mb-2">Sin barberos registrados</h5>
+          <h5 className="fw-semibold text-muted mb-2">Aún no hay colaboradores registrados</h5>
           <p className="text-muted small mb-3">Empieza creando el primer profesional del equipo.</p>
           <Link to="/barberos/nuevo" className="btn btn-dark btn-sm">
-            + Crear primer barbero
+            + Crear primer colaborador
           </Link>
         </div>
       );
@@ -260,7 +262,7 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">
                 <div className="d-flex flex-wrap align-items-center gap-1">
                   <span className="badge bg-info text-dark" style={{ fontSize: '0.7rem' }}>
-                    BARBERO
+                    COLABORADOR
                   </span>
                   {barbero.esAdministrador && (
                     <span className="badge bg-warning text-dark" style={{ fontSize: '0.7rem' }}>
@@ -344,8 +346,8 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
                         barbero.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO'
                       )
                     }
-                    title={barbero.estado === 'ACTIVO' ? 'Desactivar rol' : 'Activar rol de barbero'}
-                    aria-label={barbero.estado === 'ACTIVO' ? 'Desactivar rol de barbero' : 'Activar rol de barbero'}
+                    title={barbero.estado === 'ACTIVO' ? 'Desactivar rol' : 'Activar rol de colaborador'}
+                    aria-label={barbero.estado === 'ACTIVO' ? 'Desactivar rol de colaborador' : 'Activar rol de colaborador'}
                   >
                     {resolverIconoRolBarbero(Boolean(isCurrentUpdating), barbero.estado === 'ACTIVO')}
                   </button>
@@ -370,10 +372,10 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
             <div className="mb-3 text-muted" style={{ opacity: 0.4 }}>
               <Scissors size={48} />
             </div>
-            <h5 className="fw-semibold text-muted mb-2">Sin barberos registrados</h5>
+            <h5 className="fw-semibold text-muted mb-2">Aún no hay colaboradores registrados</h5>
             <p className="text-muted small mb-3">Empieza creando el primer profesional del equipo.</p>
             <Link to="/barberos/nuevo" className="btn btn-dark btn-sm">
-              + Crear primer barbero
+              + Crear primer colaborador
             </Link>
           </div>
         }

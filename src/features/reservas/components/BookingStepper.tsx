@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Scissors, UserRound, CalendarDays, Check } from 'lucide-react';
 
 export type PasoReserva = 1 | 2 | 3 | 4;
@@ -18,8 +18,32 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
   reservaModificada,
   irAPaso,
 }) => {
+  const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const navEl = navRef.current;
+    const contenedor = navEl?.parentElement;
+    if (!navEl || !contenedor) return undefined;
+
+    const actualizarOffsets = () => {
+      const stepperAlto = Math.round(navEl.getBoundingClientRect().height);
+      contenedor.style.removeProperty('--booking-header-top');
+      contenedor.style.setProperty('--booking-search-top', `${stepperAlto}px`);
+    };
+
+    actualizarOffsets();
+    const observer = new ResizeObserver(actualizarOffsets);
+    observer.observe(navEl);
+    window.addEventListener('resize', actualizarOffsets);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', actualizarOffsets);
+    };
+  }, []);
+
   return (
-    <nav aria-label="Pasos de la reserva" className="mb-4 booking-stepper-container">
+    <nav ref={navRef} aria-label="Pasos de la reserva" className="mb-4 booking-stepper-container">
       <div className="booking-stepper-segments" aria-hidden="true">
         <div className={`booking-stepper-segment ${paso >= 1 ? 'is-active' : ''}`} />
         <div className={`booking-stepper-segment ${paso >= 2 || Boolean(barberoFijoId) ? 'is-active' : ''}`} />
@@ -29,10 +53,15 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
 
       <ol className="booking-stepper list-unstyled d-flex justify-content-between mb-0">
         {[
-          { numero: 1, label: 'Servicio', icono: <Scissors size={15} /> },
-          { numero: 2, label: 'Barbero', icono: <UserRound size={15} /> },
-          { numero: 3, label: 'Fecha y hora', icono: <CalendarDays size={15} /> },
-          { numero: 4, label: reservaCreada || reservaModificada ? 'Confirmada' : 'Confirmar', icono: <Check size={15} /> },
+          { numero: 1, label: 'Servicio', labelCorto: 'Servicio', icono: <Scissors size={15} /> },
+          { numero: 2, label: 'Colaborador', labelCorto: 'Equipo', icono: <UserRound size={15} /> },
+          { numero: 3, label: 'Fecha y hora', labelCorto: 'Fecha', icono: <CalendarDays size={15} /> },
+          {
+            numero: 4,
+            label: reservaCreada || reservaModificada ? 'Confirmada' : 'Confirmar',
+            labelCorto: reservaCreada || reservaModificada ? 'Lista' : 'Confirmar',
+            icono: <Check size={15} />,
+          },
         ].map((item) => {
           const pasoItem = item.numero as PasoReserva;
           const estaCompletado =
@@ -82,7 +111,10 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
                     item.icono
                   )}
                 </span>
-                <span className="booking-stepper__label">{item.label}</span>
+                <span className="booking-stepper__label booking-stepper__label--full">{item.label}</span>
+                <span className="booking-stepper__label booking-stepper__label--compact" aria-hidden="true">
+                  {item.labelCorto}
+                </span>
               </button>
             </li>
           );

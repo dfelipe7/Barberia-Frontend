@@ -110,7 +110,7 @@ describe('HistorialCitasCliente', () => {
     expect(screen.getAllByText('$ 35000').length).toBeGreaterThan(0);
   });
 
-  it('permite filtrar por estado usando las píldoras de filtro', () => {
+  it('permite filtrar por estado usando el selector de filtro', () => {
     render(
       <MemoryRouter>
         <HistorialCitasCliente
@@ -122,9 +122,8 @@ describe('HistorialCitasCliente', () => {
       </MemoryRouter>
     );
 
-    // Clic en píldora Canceladas
-    const botonCanceladas = screen.getByRole('tab', { name: /Canceladas/i });
-    fireEvent.click(botonCanceladas);
+    const selectEstado = screen.getByLabelText('Filtrar citas por estado');
+    fireEvent.change(selectEstado, { target: { value: 'CANCELLED' } });
 
     // Solo debe mostrarse la cita cancelada
     expect(screen.getByText('Barba Express')).toBeInTheDocument();

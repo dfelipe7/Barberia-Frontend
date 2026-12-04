@@ -18,6 +18,13 @@ import { mapApiError } from '../../../shared/lib/mapApiError';
 import Button from '../../../shared/ui/Button';
 import ErrorMessage from '../../../shared/ui/ErrorMessage';
 import BackLink from '../../../shared/ui/BackLink';
+import { SelectorJornadasHorarios } from '../components/SelectorJornadasHorarios';
+import {
+  agruparHorariosPorJornada,
+  esFranjaPasada,
+  obtenerFechaHoraBogota,
+  type JornadaHorario,
+} from '../lib/jornadasHorario';
 
 type TipoCliente = 'registrado' | 'invitado';
 
@@ -115,6 +122,8 @@ const HorariosDisponiblesSelector: React.FC<HorariosDisponiblesSelectorProps> = 
   horaSeleccionada,
   onSeleccionarHora,
 }) => {
+  const [jornadaSeleccionada, setJornadaSeleccionada] = useState<JornadaHorario>('manana');
+
   if (!barberoSeleccionado) {
     return <p className="small text-surface-muted mb-0">Selecciona primero un servicio y un barbero.</p>;
   }
@@ -138,20 +147,18 @@ const HorariosDisponiblesSelector: React.FC<HorariosDisponiblesSelectorProps> = 
     return <p className="alert alert-light border mb-0">No hay horarios disponibles en esta fecha. Prueba otro día.</p>;
   }
 
+  const { horariosManana, horariosTarde, horariosNoche } = agruparHorariosPorJornada(horasDisponibles);
+
   return (
-    <div className="d-flex flex-wrap gap-2" aria-label="Horarios disponibles">
-      {horasDisponibles.map((slot) => (
-        <button
-          key={slot.startTime}
-          type="button"
-          className={`btn ${horaSeleccionada === slot.startTime ? 'btn-primary' : 'btn-outline-primary'}`}
-          aria-pressed={horaSeleccionada === slot.startTime}
-          onClick={() => onSeleccionarHora(slot.startTime)}
-        >
-          {slot.startTime}–{slot.endTime}
-        </button>
-      ))}
-    </div>
+    <SelectorJornadasHorarios
+      horariosManana={horariosManana}
+      horariosTarde={horariosTarde}
+      horariosNoche={horariosNoche}
+      jornadaSeleccionada={jornadaSeleccionada}
+      onCambiarJornada={setJornadaSeleccionada}
+      horaSeleccionada={horaSeleccionada}
+      onSeleccionarHora={onSeleccionarHora}
+    />
   );
 };
 
@@ -512,10 +519,14 @@ export default function CrearReservaAdministrativaPage() {
     ? { servicioId: servicioSeleccionado.id, barberoId: barberoSeleccionado.id, fecha, incluirEnCurso: true }
     : undefined;
   const disponibilidad = useDisponibilidadReserva(filtro);
-  const horasDisponibles = useMemo(
-    () => disponibilidad.data?.slots.filter((slot) => slot.available) ?? [],
-    [disponibilidad.data],
-  );
+  const horasDisponibles = useMemo(() => {
+    const ahoraBogota = obtenerFechaHoraBogota();
+    return (
+      disponibilidad.data?.slots.filter(
+        (slot) => slot.available && (!fecha || !esFranjaPasada(fecha, slot.startTime, ahoraBogota)),
+      ) ?? []
+    );
+  }, [disponibilidad.data, fecha]);
   const clientes = useBuscarClientesAdministrativos(
     busquedaCliente.trim(),
     consultarClientes && busquedaCliente.trim().length >= 3,

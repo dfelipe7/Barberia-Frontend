@@ -35,6 +35,19 @@ Este archivo es la **fuente de verdad** para deuda técnica aceptada, advertenci
 
 ---
 
+### DEBT-FRONT-003 — Ruta de fidelización pendiente en el backend vigente
+- **Severidad:** MEDIA
+- **Área:** frontend/api
+- **Estado:** EN_PROGRESO
+- **Detectada:** 2026-11-30
+- **Origen:** sesión `.ai/sessions/2026-11-30/2049-sprint3-fidelizacion-he11.md`; backend `master` en `a25be1e`
+- **Descripción:** El portal consulta `GET /fidelizacion/tarjetas/:clienteId`, según el contrato de la rama `tarjetadefidelizacion`. La ruta no existe en el `master` actual del backend porque el módulo fue revertido.
+- **Impacto:** La pestaña muestra el mensaje de error amigable hasta que el backend restaure la ruta. No se puede confirmar la integración extremo a extremo con la versión vigente.
+- **Mitigación propuesta:** Restaurar el endpoint del backend con el contrato documentado y validar la consulta con JWT de cliente y contexto de barbería.
+- **Criterio de cierre:** El backend responde con el contrato esperado para una sesión de cliente; la pestaña presenta progreso, historial y recompensas con una reserva completada.
+
+---
+
 ## Formato para Nuevas Entradas
 
 ```markdown

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Info } from 'lucide-react';
@@ -21,6 +21,8 @@ import {
 
 export const CrearBarberoPage: React.FC = () => {
   const navigate = useNavigate();
+  const { slug } = useParams<{ slug?: string }>();
+  const rutaBarberos = slug ? `/${slug}/barberos` : '/barberos';
   const confirm = useConfirm();
   const { showToast } = useToastContext();
   const crearBarberoMutation = useCrearBarbero();
@@ -51,7 +53,7 @@ export const CrearBarberoPage: React.FC = () => {
         <div><strong>Teléfono:</strong> {data.telefono}</div>
         <div><strong>Comisión:</strong> {data.porcentajeComision}%</div>
         <div className="text-warning-emphasis mt-2">
-          Se creará el perfil del barbero en el sistema. El acceso se realizará mediante Google con este correo.
+          Se creará el perfil del colaborador en el sistema. El acceso se realizará mediante Google con este correo.
         </div>
       </div>
     );
@@ -60,7 +62,7 @@ export const CrearBarberoPage: React.FC = () => {
       title: 'Confirmar creación',
       message: resumen,
       variant: 'primary',
-      confirmLabel: 'Crear Barbero',
+      confirmLabel: 'Crear colaborador',
       cancelLabel: 'Revisar datos',
     });
     if (!ok) return;
@@ -74,9 +76,9 @@ export const CrearBarberoPage: React.FC = () => {
         porcentajeComision: data.porcentajeComision,
       });
 
-      showToast('success', `Barbero ${data.nombre} creado correctamente.`);
-      void navigate('/barberos', {
-        state: { mensaje: `¡Barbero ${data.nombre} creado y registrado con éxito!` },
+      showToast('success', 'Colaborador creado: ' + data.nombre + '.');
+      void navigate(rutaBarberos, {
+        state: { mensaje: 'Colaborador creado y registrado con éxito.' },
       });
     } catch (err: unknown) {
       showToast('danger', mapApiError(err));
@@ -90,12 +92,12 @@ export const CrearBarberoPage: React.FC = () => {
   return (
     <div className="container py-4" style={{ maxWidth: '680px' }}>
       <div className="mb-4">
-        <Link to="/barberos" className="btn btn-outline-secondary btn-sm mb-3">
+        <Link to={rutaBarberos} className="btn btn-outline-secondary btn-sm mb-3">
           &larr; Volver al Catálogo
         </Link>
-        <h1 className="h2 fw-bold mb-1">Registrar Nuevo Barbero</h1>
+        <h1 className="h2 fw-bold mb-1">Registrar nuevo colaborador</h1>
         <p className="text-muted">
-          Registra el perfil profesional del barbero para el sistema y el catálogo.
+          Registra el perfil profesional del colaborador para el sistema y el catálogo.
         </p>
       </div>
 
@@ -179,7 +181,7 @@ export const CrearBarberoPage: React.FC = () => {
               >
                 <Info size={18} className="flex-shrink-0" />
                 <span className="text-break" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                  <strong>Autenticación con Google:</strong> El barbero accederá con su cuenta de Google ({emailValue || 'correo registrado'}).
+                  <strong>Autenticación con Google:</strong> El colaborador accederá con su cuenta de Google ({emailValue || 'correo registrado'}).
                 </span>
               </div>
             </div>
@@ -207,7 +209,7 @@ export const CrearBarberoPage: React.FC = () => {
             </div>
 
             <div className="col-12 mt-4 d-flex justify-content-end gap-2">
-              <Link to="/barberos" className="btn btn-light">
+              <Link to={rutaBarberos} className="btn btn-light">
                 Cancelar
               </Link>
               <Button
@@ -216,7 +218,7 @@ export const CrearBarberoPage: React.FC = () => {
                 isLoading={crearBarberoMutation.isPending}
                 loadingText="Registrando..."
               >
-                Registrar Barbero
+                Registrar colaborador
               </Button>
             </div>
           </div>

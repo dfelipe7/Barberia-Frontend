@@ -1,7 +1,19 @@
 import apiClient from '../../../shared/lib/http/axios';
 import type { PoliticasReserva } from '../types/politicasReserva.types';
 
+export interface PoliticasPublicasReserva {
+  reservaCancelacionAntelacionMinutos: number;
+}
+
 export const politicasReservaApi = {
+  /**
+   * Obtiene la política pública de antelación mínima de cancelación.
+   */
+  async obtenerPoliticasPublicas(): Promise<PoliticasPublicasReserva> {
+    const response = await apiClient.get<PoliticasPublicasReserva>('/configuracion/politicas/publicas');
+    return response.data;
+  },
+
   /**
    * Obtiene las políticas operativas de la barbería activa.
    */

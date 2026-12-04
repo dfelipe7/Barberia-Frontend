@@ -140,7 +140,7 @@ export const UsuariosPage: React.FC = () => {
       const ok = await confirm({
         title: '¿Desactivar rol de administrador?',
         message: esBarberoActivo
-          ? `¿Estás seguro de desactivar el rol de administrador de ${nombre}? Perderá el acceso al panel administrativo, pero seguirá activo como barbero en esta barbería.`
+          ? `¿Estás seguro de desactivar el rol de administrador de ${nombre}? Perderá el acceso al panel administrativo, pero seguirá activo como colaborador en esta barbería.`
           : `¿Estás seguro de desactivar el rol de administrador de ${nombre}? Al ser su único rol activo, su cuenta quedará sin acceso a esta barbería.`,
         variant: 'warning',
         confirmLabel: 'Desactivar',
@@ -171,7 +171,7 @@ export const UsuariosPage: React.FC = () => {
       const ok = await confirm({
         title: '¿Bloquear cuenta completa?',
         message: admin?.esBarbero
-          ? `¿Estás seguro de bloquear la cuenta de ${nombre}? Se desactivarán sus roles de administrador y barbero en esta barbería.`
+          ? `¿Estás seguro de bloquear la cuenta de ${nombre}? Se desactivarán sus roles de administrador y colaborador en esta barbería.`
           : `¿Estás seguro de bloquear la cuenta de ${nombre}? No podrá acceder al panel de esta barbería.`,
         variant: 'danger',
         confirmLabel: 'Bloquear',
@@ -202,10 +202,10 @@ export const UsuariosPage: React.FC = () => {
 
     if (nuevoEstado === 'INACTIVO') {
       const ok = await confirm({
-        title: '¿Desactivar rol de barbero?',
+        title: '¿Desactivar rol de colaborador?',
         message: esAdminActivo
-          ? `¿Estás seguro de desactivar el rol de barbero de ${nombre}? Dejará de aparecer en el catálogo y no podrá recibir citas, pero seguirá activo como administrador en esta barbería.`
-          : `¿Estás seguro de desactivar el rol de barbero de ${nombre}? Al ser su único rol activo, su cuenta quedará sin acceso a esta barbería.`,
+          ? `¿Estás seguro de desactivar el rol de colaborador de ${nombre}? Dejará de aparecer en el catálogo y no podrá recibir citas, pero seguirá activo como administrador en esta barbería.`
+          : `¿Estás seguro de desactivar el rol de colaborador de ${nombre}? Al ser su único rol activo, su cuenta quedará sin acceso a esta barbería.`,
         variant: 'warning',
         confirmLabel: 'Desactivar',
       });
@@ -217,8 +217,8 @@ export const UsuariosPage: React.FC = () => {
       showToast(
         'success',
         nuevoEstado === 'ACTIVO'
-          ? 'Rol de barbero activado correctamente.'
-          : 'Rol de barbero desactivado en esta sede.',
+          ? 'Rol de colaborador activado correctamente.'
+          : 'Rol de colaborador desactivado en esta sede.',
       );
     } catch (err: unknown) {
       showToast('danger', mapApiError(err));
@@ -238,7 +238,7 @@ export const UsuariosPage: React.FC = () => {
       const ok = await confirm({
         title: '¿Bloquear cuenta completa?',
         message: barbero?.esAdministrador
-          ? `¿Estás seguro de bloquear la cuenta de ${nombre}? Se desactivarán sus roles de barbero y administrador en esta barbería.`
+          ? `¿Estás seguro de bloquear la cuenta de ${nombre}? Se desactivarán sus roles de colaborador y administrador en esta barbería.`
           : `¿Estás seguro de bloquear la cuenta de ${nombre}? Dejará de aparecer en el catálogo y no podrá recibir citas.`,
         variant: 'danger',
         confirmLabel: 'Bloquear',
@@ -270,7 +270,7 @@ export const UsuariosPage: React.FC = () => {
         datos: { porcentajeComision: porcentaje },
       });
       setBarberoAEditarComision(null);
-      showToast('success', 'La comisión del barbero se actualizó correctamente.');
+      showToast('success', 'La comisión del colaborador se actualizó correctamente.');
     } catch (err: unknown) {
       showToast('danger', mapApiError(err));
     }
@@ -280,7 +280,7 @@ export const UsuariosPage: React.FC = () => {
     try {
       await subirFotoAdminMutation.mutateAsync({ id: barberoId, file });
       setBarberoAEditarFoto(null);
-      showToast('success', 'La foto del barbero se actualizó correctamente.');
+      showToast('success', 'La foto del colaborador se actualizó correctamente.');
     } catch (err: unknown) {
       showToast('danger', mapApiError(err));
     }
@@ -294,7 +294,7 @@ export const UsuariosPage: React.FC = () => {
           datos: { telefono: datos.telefono, porcentajeComision: datos.porcentajeComision },
         });
         setAdminAConfigurar(null);
-        showToast('success', 'Perfil de barbero configurado correctamente.');
+        showToast('success', 'Perfil de colaborador configurado correctamente.');
       } else {
         await configurarMeMutation.mutateAsync(datos);
         window.location.reload();
@@ -341,12 +341,12 @@ export const UsuariosPage: React.FC = () => {
 
   const renderContenidoBarberos = () => {
     if (cargandoBarberos) {
-      return <Spinner mensaje="Cargando barberos de gestión..." />;
+      return <Spinner mensaje="Cargando colaboradores..." />;
     }
     if (barberosFiltrados.length === 0 && debouncedBusqueda) {
       return (
         <EmptyState
-          title={`No se encontraron barberos que coincidan con "${debouncedBusqueda}".`}
+          title={`No se encontraron colaboradores que coincidan con "${debouncedBusqueda}".`}
           actionLabel="Limpiar búsqueda"
           onAction={() => setFiltroBusqueda('')}
         />
@@ -382,7 +382,7 @@ export const UsuariosPage: React.FC = () => {
       <PageHeader
         eyebrow="Panel de control"
         title="Gestión de Usuarios"
-        subtitle="Administra administradores, barberos, roles y el estado de cada cuenta."
+        subtitle="Administra usuarios, colaboradores, roles y el estado de cada cuenta."
         actions={
           <>
             {esSuperAdmin && pestañaActiva === 'administradores' && (
@@ -399,7 +399,7 @@ export const UsuariosPage: React.FC = () => {
                 to="/barberos/nuevo"
                 className="btn btn-dark btn-sm fw-semibold w-100 w-sm-auto text-center"
               >
-                + Nuevo Barbero
+                + Nuevo colaborador
               </Link>
             )}
           </>
@@ -445,7 +445,7 @@ export const UsuariosPage: React.FC = () => {
           }}
         >
           <Scissors size={16} className="flex-shrink-0" />
-          <span>Barberos</span>
+          <span>Colaboradores</span>
           <span
             className={`badge ms-1 ms-sm-2 ${pestañaActiva === 'barberos' ? 'bg-secondary' : 'bg-secondary-subtle text-secondary-emphasis'}`}
           >
@@ -457,7 +457,7 @@ export const UsuariosPage: React.FC = () => {
       {/* ── Barra de búsqueda debounced para usuarios ── */}
       <div className="mb-4" style={{ maxWidth: '440px' }}>
         <SearchInput
-          placeholder={`Buscar ${pestañaActiva === 'administradores' ? 'administrador' : 'barbero'}...`}
+          placeholder={`Buscar ${pestañaActiva === 'administradores' ? 'administrador' : 'colaborador'}...`}
           value={filtroBusqueda}
           onChange={setFiltroBusqueda}
           isSearching={filtroBusqueda !== debouncedBusqueda}
@@ -488,16 +488,16 @@ export const UsuariosPage: React.FC = () => {
 
         {pestañaActiva === 'barberos' && (
           <>
-            {/* Hint explicativo Barberos */}
+            {/* Orientación para gestión de colaboradores */}
             <InfoHint className="mb-3 py-2 px-3 text-muted">
-              Los barberos activos aparecen en el catálogo público. El{' '}
+              Los colaboradores activos aparecen en el catálogo público. El{' '}
               <strong>% de comisión</strong> aplica a sus servicios. Puedes desactivar el rol sin
               bloquear su cuenta.
             </InfoHint>
 
             {errorBarberos && (
               <ErrorMessage
-                message={errorBarberos.message || 'Error cargando barberos'}
+                message={errorBarberos.message || 'No fue posible cargar los colaboradores.'}
                 onRetry={refetchBarberos}
               />
             )}

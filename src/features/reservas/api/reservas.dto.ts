@@ -90,6 +90,7 @@ export interface ReservaAccionDTO {
   mensaje: string;
   id: number;
   estado: EstadoReservaDTO;
+  recompensasDesbloqueadas?: RecompensaFidelizacionDTO[];
 }
 
 export interface ReservaModificadaDTO extends ReservaAccionDTO {
@@ -117,6 +118,7 @@ export interface ReservaAdministrativaDTO {
     telefono?: string | null;
     email?: string | null;
     esRegistrado: boolean;
+    recompensasDisponibles?: RecompensaFidelizacionDTO[];
   };
   servicio: ServicioReservaCreadaDTO;
 }
@@ -150,6 +152,7 @@ export interface CitaAgendaBarberoDTO {
     nombre: string;
     apellido?: string | null;
     telefono?: string | null;
+    recompensasDisponibles?: RecompensaFidelizacionDTO[];
   };
 }
 
@@ -187,6 +190,50 @@ export interface ClienteSesionDTO {
 export interface ClienteSesionResponseDTO {
   accessToken: string;
   cliente: ClienteSesionDTO;
+}
+
+export interface TarjetaActualFidelizacionDTO {
+  id: number;
+  ciclo: number;
+  insignias: number;
+  faltan: number;
+}
+
+export interface TarjetaCompletadaFidelizacionDTO {
+  ciclo: number;
+  insignias: number;
+  completadaEn: string | null;
+}
+
+export interface HitoFidelizacionDTO {
+  posicion: number;
+  descripcion: string;
+}
+
+export interface RecompensaFidelizacionDTO {
+  id: number;
+  ciclo: number;
+  posicion?: number;
+  descripcion: string;
+  estado: 'DISPONIBLE' | 'CANJEADA' | 'VENCIDA';
+  emitidaEn: string;
+  canjeadaEn: string | null;
+  venceEn?: string | null;
+}
+
+export interface VincularReservaInvitadoDTO {
+  reservaId: number;
+  tokenGestion: string;
+}
+
+export interface TarjetaFidelizacionDTO {
+  clienteId: number;
+  negocioId: number;
+  meta: number;
+  hitos?: HitoFidelizacionDTO[];
+  tarjetaActual: TarjetaActualFidelizacionDTO;
+  tarjetasCompletadas: TarjetaCompletadaFidelizacionDTO[];
+  recompensas: RecompensaFidelizacionDTO[];
 }
 
 export interface PerfilClienteDTO {

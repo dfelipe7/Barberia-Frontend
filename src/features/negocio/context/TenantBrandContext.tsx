@@ -77,6 +77,8 @@ const MAPA_TITULOS_RUTAS: readonly [string, string][] = [
   ['/dashboard', 'Dashboard'],
   ['/mi-perfil', 'Mi Perfil'],
   ['/configuracion', 'Configuración'],
+  ['/calificaciones', 'Calificaciones'],
+  ['/calificar', 'Calificar servicio'],
   ['/usuarios', 'Usuarios'],
   ['/barberos', 'Barberos'],
   ['/servicios', 'Servicios'],

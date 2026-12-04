@@ -2,7 +2,6 @@ import { useEffect, useRef, type ComponentType } from 'react';
 import { NavLink, useLocation, useParams } from 'react-router-dom';
 import {
   LayoutDashboard,
-  User,
   Scissors,
   Calendar,
   Clock,
@@ -12,6 +11,9 @@ import {
   Percent,
   MessageSquare,
   Settings,
+  TrendingUp,
+  Star,
+  Gift,
   ChevronLeft,
   ChevronRight,
   X,
@@ -149,12 +151,6 @@ export default function Sidebar() {
           permiso: true,
         },
         {
-          to: `${basePrefix}/mi-perfil`,
-          label: 'Mi Perfil',
-          icon: User,
-          permiso: true,
-        },
-        {
           to: slugActivo ? `/${slugActivo}/cliente/mi-cuenta` : '/cliente/mi-cuenta',
           label: 'Portal Cliente',
           icon: Sparkles,
@@ -168,7 +164,7 @@ export default function Sidebar() {
       items: [
         {
           to: `${basePrefix}/barberos`,
-          label: 'Barberos',
+          label: 'Colaboradores',
           icon: Scissors,
           permiso: esSuperAdmin || esAdministrador || esBarbero,
         },
@@ -215,6 +211,24 @@ export default function Sidebar() {
           permiso: esSuperAdmin || esAdministrador,
         },
         {
+          to: `${basePrefix}/fidelizacion/recompensas`,
+          label: 'Fidelización',
+          icon: Gift,
+          permiso: esSuperAdmin || esAdministrador || esBarbero,
+        },
+        {
+          to: `${basePrefix}/reportes`,
+          label: 'Reportes',
+          icon: TrendingUp,
+          permiso: esSuperAdmin || esAdministrador || esBarbero,
+        },
+        {
+          to: `${basePrefix}/calificaciones`,
+          label: 'Calificaciones',
+          icon: Star,
+          permiso: esSuperAdmin || esAdministrador,
+        },
+        {
           to: `${basePrefix}/whatsapp`,
           label: 'WhatsApp',
           icon: MessageSquare,
@@ -246,7 +260,7 @@ export default function Sidebar() {
         {gruposVisibles.map((grupo, idx) => (
           <fieldset
             key={grupo.id}
-            className="border-0 p-0 m-0"
+            className="border-0 p-0 m-0 w-100 min-w-0"
             aria-labelledby={`group-title-${grupo.id}-${forceExpanded ? 'mob' : 'desk'}`}
           >
             {/* Encabezado o separador editorial */}
@@ -293,7 +307,9 @@ export default function Sidebar() {
         }}
         aria-label="Menú principal de escritorio"
       >
-        <div className="p-3 flex-grow-1 overflow-y-auto">{renderNavContent()}</div>
+        <div className={`${isCollapsed ? 'px-2 py-3' : 'p-3'} flex-grow-1 overflow-y-auto`}>
+          {renderNavContent()}
+        </div>
 
         {/* Botón inferior para colapsar / expandir */}
         <div className="p-2 border-top sidebar-footer-wrapper">

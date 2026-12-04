@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarDays, UserRound } from 'lucide-react';
 import { useServiciosCatalogo } from '../../servicios/api/servicios.facade';
 import type { Servicio } from '../../servicios/types/servicios.types';
+import { useEvaluarDescuentosBatch } from '../../descuentos/api/descuentos.facade';
+import type { DescuentoAplicableDTO } from '../../descuentos/api/descuentos.dto';
 import { reservasKeys } from '../api/reservas.keys';
 import {
   useCrearReserva,
@@ -161,6 +163,18 @@ const aFechaISO = (fecha: Date) => {
   return anio + '-' + mes + '-' + dia;
 };
 
+const obtenerFechaActualBogota = () => {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
+    partes.find((parte) => parte.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+};
+
 const convertirFechaLocal = (valor: string) => {
   const [anio, mes, dia] = valor.split('-').map(Number);
   return new Date(anio, mes - 1, dia, 12);
@@ -199,7 +213,7 @@ const formatearPrecio = (valor: number) =>
   new Intl.NumberFormat('es-CO', {
     style: 'currency',
     currency: 'COP',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(valor);
 
 const crearVentanaDisponibilidad = () => {
@@ -353,6 +367,79 @@ const HeaderReservaCliente: React.FC<{
   );
 };
 
+function detectarRecargaNavegador(): boolean {
+  try {
+    const navEntries = performance.getEntriesByType('navigation');
+    if (navEntries.length > 0) {
+      const timing = navEntries[0] as PerformanceNavigationTiming;
+      return timing.type === 'reload';
+    }
+    return (performance as unknown as { navigation?: { type?: number } }).navigation?.type === 1;
+  } catch {
+    return false;
+  }
+}
+
+function resolverBorradorInicial(
+  reservaId: number | undefined,
+  desdeLogin: boolean | undefined,
+  idServicioInitial: number | null,
+  idBarberoInicialFijo: number | null,
+) {
+  if (reservaId) return null;
+
+  const esRecargaNavegador = detectarRecargaNavegador();
+  const esRetornoDeLogin = Boolean(desdeLogin);
+
+  if (!esRecargaNavegador && !esRetornoDeLogin) {
+    limpiarBorradorStorage();
+    return null;
+  }
+
+  const guardado = obtenerBorradorStorage();
+  if (!guardado) return null;
+
+  const cambiaServicio =
+    idServicioInitial && guardado.servicioId && idServicioInitial !== guardado.servicioId;
+  const cambiaBarberoFijo =
+    idBarberoInicialFijo &&
+    guardado.barberoFijoId &&
+    idBarberoInicialFijo !== guardado.barberoFijoId;
+
+  if (cambiaServicio || cambiaBarberoFijo) {
+    limpiarBorradorStorage();
+    return null;
+  }
+
+  return guardado;
+}
+
+function resolverUltimoServicioCompletado(
+  tieneSesion: boolean,
+  reservas: ReadonlyArray<{ estado: string; fecha: string; hora: string; servicio: { id: number } }>,
+  serviciosActivos: ReadonlyArray<{ id: number }>,
+): number | null {
+  if (!tieneSesion) return null;
+  const completadas = reservas
+    .filter((r) => r.estado === 'COMPLETED')
+    .sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
+  const cita = completadas.find((c) => serviciosActivos.some((s) => s.id === c.servicio.id));
+  return cita?.servicio.id ?? null;
+}
+
+function servicioDisponibleParaBarbero<
+  T extends { estado: string; barberos?: unknown[] },
+>(
+  servicio: T,
+  barberoFijoId: number | null,
+  barberosConsulta: ReadonlyArray<{ id: number }> | undefined,
+): boolean {
+  if (servicio.estado !== 'ACTIVO') return false;
+  if (!servicio.barberos || servicio.barberos.length === 0) return false;
+  if (!barberoFijoId) return true;
+  return Boolean(barberosConsulta?.some((barbero) => barbero.id === barberoFijoId));
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -393,46 +480,16 @@ export const ReservaClientePage = () => {
 
   // Obtener borrador de sesión activo ÚNICAMENTE si fue una recarga de la página (F5 / Refresh)
   // o si el usuario regresa tras iniciar sesión. Si navegó desde otra pantalla (Home, Navbar, etc.), se descarta e inicia limpio.
-  const borradorSesion = useMemo(() => {
-    if (reservaId) return null;
-
-    // Detectar si fue una recarga del navegador (F5 / Refresh)
-    const esRecargaNavegador = (() => {
-      try {
-        const navEntries = performance.getEntriesByType('navigation');
-        if (navEntries.length > 0) {
-          const timing = navEntries[0] as PerformanceNavigationTiming;
-          return timing.type === 'reload';
-        }
-        return (performance as unknown as { navigation?: { type?: number } }).navigation?.type === 1;
-      } catch {
-        return false;
-      }
-    })();
-
-    const esRetornoDeLogin = Boolean(initialState.desdeLogin);
-
-    // Si NO fue recarga ni retorno de login (ej. el usuario navegó desde Inicio o Menú), descartamos cualquier borrador anterior
-    if (!esRecargaNavegador && !esRetornoDeLogin) {
-      limpiarBorradorStorage();
-      return null;
-    }
-
-    const guardado = obtenerBorradorStorage();
-    if (!guardado) return null;
-
-    // Si viene una navegación explícita con datos diferentes al borrador, prevalece la nueva navegación
-    if (idServicioInitial && guardado.servicioId && idServicioInitial !== guardado.servicioId) {
-      limpiarBorradorStorage();
-      return null;
-    }
-    if (idBarberoInicialFijo && guardado.barberoFijoId && idBarberoInicialFijo !== guardado.barberoFijoId) {
-      limpiarBorradorStorage();
-      return null;
-    }
-
-    return guardado;
-  }, []);
+  const borradorSesion = useMemo(
+    () =>
+      resolverBorradorInicial(
+        reservaId,
+        initialState.desdeLogin,
+        idServicioInitial,
+        idBarberoInicialFijo,
+      ),
+    [],
+  );
 
   const [barberoFijoId, setBarberoFijoId] = useState<number | null>(
     () => idBarberoInicialFijo ?? (borradorSesion?.esOrigenBarbero ? borradorSesion.barberoFijoId : null),
@@ -480,8 +537,25 @@ export const ReservaClientePage = () => {
     () => searchParams.get('hora') || initialState.hora || borradorSesion?.horaSeleccionada || null,
   );
 
+  const inicioPasosRef = useRef<HTMLDivElement | null>(null);
+  const primerRenderPasoRef = useRef(true);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (primerRenderPasoRef.current) {
+      primerRenderPasoRef.current = false;
+      if (paso > 1) {
+        const rafInicial = window.requestAnimationFrame(() => {
+          inicioPasosRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        });
+        return () => window.cancelAnimationFrame(rafInicial);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return undefined;
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      inicioPasosRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [paso]);
 
   useEffect(() => {
@@ -600,15 +674,13 @@ export const ReservaClientePage = () => {
 
   const barberoFijo = barberoFijoId ? todosLosBarberos.get(barberoFijoId) : null;
 
-  const serviciosActivos = servicios.filter((servicio, index) => {
-    if (servicio.estado !== 'ACTIVO') return false;
-    // Solo servicios que cuenten con al menos un barbero asignado y activo
-    if (!servicio.barberos || servicio.barberos.length === 0) return false;
-    if (!barberoFijoId) return true;
-    return consultasBarberosPorServicio[index]?.data?.some(
-      (barbero) => barbero.id === barberoFijoId,
-    );
-  });
+  const serviciosActivos = servicios.filter((servicio, index) =>
+    servicioDisponibleParaBarbero(
+      servicio,
+      barberoFijoId,
+      consultasBarberosPorServicio[index]?.data,
+    ),
+  );
   const cargandoServiciosDelBarbero = Boolean(barberoFijoId) && servicios.some(
     (servicio, index) =>
       servicio.estado === 'ACTIVO' && consultasBarberosPorServicio[index]?.isLoading,
@@ -617,18 +689,15 @@ export const ReservaClientePage = () => {
     (servicio, index) =>
       servicio.estado === 'ACTIVO' && consultasBarberosPorServicio[index]?.isError,
   );
-  const ultimoServicioCompletadoId = useMemo(() => {
-    if (!clienteSesion) return null;
-    const completadas = (misReservasData?.reservas ?? [])
-      .filter((r) => r.estado === 'COMPLETED')
-      .sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
-    for (const cita of completadas) {
-      if (serviciosActivos.some((s) => s.id === cita.servicio.id)) {
-        return cita.servicio.id;
-      }
-    }
-    return null;
-  }, [clienteSesion, misReservasData?.reservas, serviciosActivos]);
+  const ultimoServicioCompletadoId = useMemo(
+    () =>
+      resolverUltimoServicioCompletado(
+        Boolean(clienteSesion),
+        misReservasData?.reservas ?? [],
+        serviciosActivos,
+      ),
+    [clienteSesion, misReservasData?.reservas, serviciosActivos],
+  );
 
   const servicioIdEfectivo =
     servicioId ?? (!reservaId && paso === 1 ? ultimoServicioCompletadoId : null);
@@ -636,6 +705,34 @@ export const ReservaClientePage = () => {
   const servicioSeleccionado =
     serviciosActivos.find((servicio) => servicio.id === servicioIdEfectivo) ??
     servicios.find((servicio) => servicio.id === servicioIdEfectivo && servicio.estado === 'ACTIVO');
+  const idsServiciosActivos = useMemo(
+    () => serviciosActivos.map((servicio) => servicio.id),
+    [serviciosActivos],
+  );
+  const fechaActualBogota = useMemo(obtenerFechaActualBogota, []);
+  const fechaEvaluacionServicios = fechaSeleccionada ?? fechaActualBogota;
+  const consultaDescuentosServicios = useEvaluarDescuentosBatch(
+    { servicioIds: idsServiciosActivos, fecha: fechaEvaluacionServicios },
+    paso === 1 && idsServiciosActivos.length > 0,
+  );
+  const descuentosPorServicio = useMemo(
+    () => new Map<number, DescuentoAplicableDTO>(
+      (consultaDescuentosServicios.data?.servicios ?? []).map(
+        (evaluacion) => [evaluacion.elementoId, evaluacion] as const,
+      ),
+    ),
+    [consultaDescuentosServicios.data],
+  );
+  const consultaDescuentoServicio = useEvaluarDescuentosBatch(
+    {
+      servicioIds: servicioSeleccionado ? [servicioSeleccionado.id] : [],
+      fecha: fechaSeleccionada ?? undefined,
+    },
+    paso === 4 && Boolean(servicioSeleccionado && fechaSeleccionada && !reservaCreada)
+  );
+  const evaluacionDescuentoServicio = consultaDescuentoServicio.data?.servicios.find(
+    (evaluacion) => evaluacion.elementoId === servicioSeleccionado?.id
+  ) ?? null;
   const indiceConsultaBarberos = servicios.findIndex(
     (servicio) => servicio.id === servicioSeleccionado?.id,
   );
@@ -983,10 +1080,12 @@ export const ReservaClientePage = () => {
       });
     } catch (error: unknown) {
       await confirm({
-        title: 'Error al cancelar',
+        title: 'No se pudo cancelar la cita',
         message: mapApiError(error),
         confirmLabel: 'Entendido',
-        variant: 'danger',
+        hideCancel: true,
+        hideConfirmIcon: true,
+        variant: 'warning',
       });
     }
   };
@@ -1075,10 +1174,12 @@ export const ReservaClientePage = () => {
       });
     } catch (error: unknown) {
       await confirm({
-        title: 'Error al cancelar',
+        title: 'No se pudo cancelar la cita',
         message: mapApiError(error),
         confirmLabel: 'Entendido',
-        variant: 'danger',
+        hideCancel: true,
+        hideConfirmIcon: true,
+        variant: 'warning',
       });
     }
   };
@@ -1232,6 +1333,7 @@ export const ReservaClientePage = () => {
         </div>
       </section>
 
+      <div ref={inicioPasosRef} aria-hidden="true" />
       <BookingStepper
         paso={paso}
         barberoFijoId={barberoFijoId}
@@ -1263,6 +1365,10 @@ export const ReservaClientePage = () => {
           ultimoServicioId={ultimoServicioCompletadoId}
           onSelectServicio={cambiarServicio}
           formatearPrecio={formatearPrecio}
+          descuentosPorServicio={descuentosPorServicio}
+          descuentoAplicaEnFechaSeleccionada={Boolean(fechaSeleccionada)}
+          errorDescuentos={consultaDescuentosServicios.isError}
+          onRetryDescuentos={() => void consultaDescuentosServicios.refetch()}
         />
       )}
 
@@ -1333,6 +1439,7 @@ export const ReservaClientePage = () => {
           horaSeleccionada={horaSeleccionada}
           formatearFecha={formatearFecha}
           formatearPrecio={formatearPrecio}
+          descuentoServicio={evaluacionDescuentoServicio}
           clienteSesion={clienteSesion}
           nombreInvitado={nombreInvitado}
           setNombreInvitado={setNombreInvitado}

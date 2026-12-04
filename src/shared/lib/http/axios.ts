@@ -28,10 +28,15 @@ export const RUTAS_RESERVADAS = new Set([
   'barberos',
   'servicios',
   'productos',
+  'descuentos',
+  'fidelizacion',
+  'reportes',
   'whatsapp',
   'administradores',
   'configuracion',
   'cliente',
+  'calificar',
+  'calificaciones',
   'catalogo',
   'reservar',
   'reserva',
@@ -51,38 +56,65 @@ export const RUTAS_RESERVADAS = new Set([
  *
  * @returns Slug en minúsculas del negocio activo, o `null` si se está en la plataforma global.
  */
+function guardarTabSlug(slug: string): void {
+  try {
+    sessionStorage.setItem('tab_negocio_slug', slug);
+  } catch {
+    // Fallback defensivo si sessionStorage no está disponible
+  }
+}
+
+function limpiarTabSlug(): void {
+  try {
+    sessionStorage.removeItem('tab_negocio_slug');
+  } catch {
+    // Ignorar fallo de acceso a sessionStorage
+  }
+}
+
+function leerTabSlug(): string | null {
+  try {
+    const tabSlug = sessionStorage.getItem('tab_negocio_slug')?.toLowerCase().trim();
+    return tabSlug && !RUTAS_RESERVADAS.has(tabSlug) ? tabSlug : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolverSlugDesdeCalificar(): string | null {
+  const slugInvitacion = new URLSearchParams(window.location.search)
+    .get('negocio')?.toLowerCase().trim();
+  if (slugInvitacion && /^[a-z0-9-]+$/.test(slugInvitacion) && !RUTAS_RESERVADAS.has(slugInvitacion)) {
+    guardarTabSlug(slugInvitacion);
+    return slugInvitacion;
+  }
+  limpiarTabSlug();
+  return null;
+}
+
 export function obtenerNegocioSlugActivo(): string | null {
   try {
     // 1. Cada pestaña lee EXCLUSIVAMENTE su propia URL (pathname local e independiente)
     const primerSegmento = window.location.pathname.replace(/^\/+/, '').split('/')[0]?.toLowerCase().trim();
+
+    if (primerSegmento === 'calificar') {
+      return resolverSlugDesdeCalificar();
+    }
+
     if (primerSegmento && !RUTAS_RESERVADAS.has(primerSegmento)) {
-      try {
-        sessionStorage.setItem('tab_negocio_slug', primerSegmento);
-      } catch {
-        // Fallback defensivo si sessionStorage no está disponible o bloqueado por el navegador
-      }
+      guardarTabSlug(primerSegmento);
       return primerSegmento;
     }
 
     // Rutas a nivel global de plataforma (raíz '/', '/plataforma' y '/explorar') NUNCA adoptan contexto de tenant
     if (!primerSegmento || primerSegmento === 'plataforma' || primerSegmento === 'explorar') {
-      try {
-        sessionStorage.removeItem('tab_negocio_slug');
-      } catch {
-        // Ignorar fallo de acceso a sessionStorage
-      }
+      limpiarTabSlug();
       return null;
     }
 
     // 2. Si es una ruta interna sin slug, consultar la memoria aislada de ESTA pestaña (sessionStorage)
-    try {
-      const tabSlug = sessionStorage.getItem('tab_negocio_slug')?.toLowerCase().trim();
-      if (tabSlug && !RUTAS_RESERVADAS.has(tabSlug)) {
-        return tabSlug;
-      }
-    } catch {
-      // Ignorar fallo de lectura de sessionStorage
-    }
+    const tabSlug = leerTabSlug();
+    if (tabSlug) return tabSlug;
 
     // 3. Fallback de respaldo solo si la pestaña nunca ha visitado una sede con prefijo
     const localSlug = (localStorage.getItem('negocio_sesion_slug') || localStorage.getItem('negocio_slug'))?.toLowerCase().trim();

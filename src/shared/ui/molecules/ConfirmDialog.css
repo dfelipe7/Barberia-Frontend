@@ -1,8 +1,6 @@
 .confirm-dialog__stripe {
   height: 4px;
   width: 100%;
-  border-radius: 4px 4px 0 0;
-  margin: -1rem -1rem 1rem -1rem;
 }
 
 .confirm-dialog__stripe--danger {
