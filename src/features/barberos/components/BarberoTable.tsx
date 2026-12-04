@@ -64,7 +64,7 @@ export const BarberoTable: React.FC<BarberoTableProps> = ({
   isUpdatingId,
   isUpdatingGlobalId: _isUpdatingGlobalId,
 }) => {
-  const isMobile = useMediaQuery('(max-width: 767.98px)');
+  const isMobile = useMediaQuery('(max-width: 1199.98px)');
 
   const columns: Column<BarberoGestion>[] = [
     {
