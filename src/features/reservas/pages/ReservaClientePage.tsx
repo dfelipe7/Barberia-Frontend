@@ -530,6 +530,71 @@ async function ejecutarConfirmacionReserva(params: {
   params.onCreada(resultado);
 }
 
+function construirMensajeCancelacion(opts: {
+  nombreServicio: string;
+  nombreBarbero?: string;
+  fechaTexto: string;
+  horaTexto: string;
+  notaPie: string;
+}) {
+  return (
+    <div>
+      <p className="mb-2">¿Estás seguro de que deseas cancelar tu cita?</p>
+      <div
+        className="p-3 rounded mb-2 border"
+        style={{
+          backgroundColor: 'var(--surface-app-bg)',
+          borderColor: 'var(--surface-card-border)',
+        }}
+      >
+        <div className="fw-bold text-surface-primary mb-1">{opts.nombreServicio}</div>
+        {opts.nombreBarbero && (
+          <div className="small text-surface-muted mb-1">
+            Barbero: <strong>{opts.nombreBarbero}</strong>
+          </div>
+        )}
+        {opts.fechaTexto && opts.horaTexto && (
+          <div className="small text-surface-muted">
+            Fecha y hora: {opts.fechaTexto} · {opts.horaTexto}
+          </div>
+        )}
+      </div>
+      <p className="small text-danger mb-0">{opts.notaPie}</p>
+    </div>
+  );
+}
+
+async function ejecutarCancelacionConDialogo(params: {
+  confirm: ReturnType<typeof useConfirm>;
+  mensaje: ReturnType<typeof construirMensajeCancelacion>;
+  ejecutar: () => Promise<void>;
+  alFinalizar: () => void;
+}): Promise<void> {
+  const confirmado = await params.confirm({
+    title: 'Cancelar cita',
+    message: params.mensaje,
+    confirmLabel: 'Sí, cancelar cita',
+    cancelLabel: 'Conservar cita',
+    variant: 'danger',
+  });
+  if (!confirmado) return;
+
+  try {
+    await params.ejecutar();
+    limpiarBorradorStorage();
+    params.alFinalizar();
+  } catch (error: unknown) {
+    await params.confirm({
+      title: 'No se pudo cancelar la cita',
+      message: mapApiError(error),
+      confirmLabel: 'Entendido',
+      hideCancel: true,
+      hideConfirmIcon: true,
+      variant: 'warning',
+    });
+  }
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -1099,73 +1164,44 @@ export const ReservaClientePage = () => {
   const conflictoReserva = isAxiosError(errorConfirmacion) && errorConfirmacion.response?.status === 409;
   const rutaActual = location.pathname + location.search;
 
-        const cancelarReservaDeClienteAutenticado = async () => {
+  const finalizarCancelacionLocal = () => {
+    setReservaCreada(null);
+    setReservaModificada(false);
+    setReservaId(undefined);
+    setReservaCancelada(true);
+    setBarberoFijoId(null);
+    setFechaSeleccionada(null);
+    setHoraSeleccionada(null);
+    irAPaso(1, false, {
+      paso: '1',
+      reservaId: null,
+      servicioId: null,
+      barberoId: null,
+      barberoFijo: null,
+      fecha: null,
+      hora: null,
+      token: null,
+    });
+  };
+
+  const cancelarReservaDeClienteAutenticado = async () => {
     const idCita = reservaCreada?.id ?? reservaId;
     if (!idCita) return;
 
-    const nombreServicio = servicioSeleccionado?.nombre ?? reservaCreada?.servicio?.nombre ?? 'Cita agendada';
-    const fechaTexto = fechaSeleccionada ?? reservaCreada?.fecha ?? '';
-    const horaTexto = horaSeleccionada ?? reservaCreada?.hora ?? '';
-
-    const confirmado = await confirm({
-      title: 'Cancelar cita',
-      message: (
-        <div>
-          <p className="mb-2">¿Estás seguro de que deseas cancelar tu cita?</p>
-          <div
-            className="p-3 rounded mb-2 border"
-            style={{
-              backgroundColor: 'var(--surface-app-bg)',
-              borderColor: 'var(--surface-card-border)',
-            }}
-          >
-            <div className="fw-bold text-surface-primary mb-1">{nombreServicio}</div>
-            {fechaTexto && horaTexto && (
-              <div className="small text-surface-muted">Fecha y hora: {fechaTexto} · {horaTexto}</div>
-            )}
-          </div>
-          <p className="small text-danger mb-0">
-            El horario quedará liberado inmediatamente para otros clientes.
-          </p>
-        </div>
-      ),
-      confirmLabel: 'Sí, cancelar cita',
-      cancelLabel: 'Conservar cita',
-      variant: 'danger',
+    await ejecutarCancelacionConDialogo({
+      confirm,
+      mensaje: construirMensajeCancelacion({
+        nombreServicio:
+          servicioSeleccionado?.nombre ?? reservaCreada?.servicio?.nombre ?? 'Cita agendada',
+        fechaTexto: fechaSeleccionada ?? reservaCreada?.fecha ?? '',
+        horaTexto: horaSeleccionada ?? reservaCreada?.hora ?? '',
+        notaPie: 'El horario quedará liberado inmediatamente para otros clientes.',
+      }),
+      ejecutar: async () => {
+        await cancelarMiReserva.mutateAsync(idCita);
+      },
+      alFinalizar: finalizarCancelacionLocal,
     });
-
-    if (!confirmado) return;
-
-    try {
-      await cancelarMiReserva.mutateAsync(idCita);
-      limpiarBorradorStorage();
-      setReservaCreada(null);
-      setReservaModificada(false);
-      setReservaId(undefined);
-      setReservaCancelada(true);
-      setBarberoFijoId(null);
-      setFechaSeleccionada(null);
-      setHoraSeleccionada(null);
-      irAPaso(1, false, {
-        paso: '1',
-        reservaId: null,
-        servicioId: null,
-        barberoId: null,
-        barberoFijo: null,
-        fecha: null,
-        hora: null,
-        token: null,
-      });
-    } catch (error: unknown) {
-      await confirm({
-        title: 'No se pudo cancelar la cita',
-        message: mapApiError(error),
-        confirmLabel: 'Entendido',
-        hideCancel: true,
-        hideConfirmIcon: true,
-        variant: 'warning',
-      });
-    }
   };
 
   const cancelarReservaDeInvitado = async () => {
@@ -1180,86 +1216,31 @@ export const ReservaClientePage = () => {
     if (!token) {
       await confirm({
         title: 'No se puede cancelar',
-        message: 'No se encontró la credencial de seguridad en esta pestaña para cancelar la cita. Puedes abrir el enlace enviado por WhatsApp para gestionarla.',
+        message:
+          'No se encontró la credencial de seguridad en esta pestaña para cancelar la cita. Puedes abrir el enlace enviado por WhatsApp para gestionarla.',
         confirmLabel: 'Entendido',
         variant: 'danger',
       });
       return;
     }
 
-    const nombreServicio =
-      servicioSeleccionado?.nombre ?? reservaCreada?.servicio?.nombre ?? 'Cita agendada';
-    const nombreBarbero = resolverNombreBarbero(barberoSeleccionado, reservaCreada?.barbero);
-    const fechaTexto = fechaSeleccionada ?? reservaCreada?.fecha ?? '';
-    const horaTexto = horaSeleccionada ?? reservaCreada?.hora ?? '';
-
-    const confirmado = await confirm({
-      title: 'Cancelar cita',
-      message: (
-        <div>
-          <p className="mb-2">¿Estás seguro de que deseas cancelar tu cita?</p>
-          <div
-            className="p-3 rounded mb-2 border"
-            style={{
-              backgroundColor: 'var(--surface-app-bg)',
-              borderColor: 'var(--surface-card-border)',
-            }}
-          >
-            <div className="fw-bold text-surface-primary mb-1">
-              {nombreServicio}
-            </div>
-            <div className="small text-surface-muted mb-1">
-              Barbero: <strong>{nombreBarbero}</strong>
-            </div>
-            {fechaTexto && horaTexto && (
-              <div className="small text-surface-muted">
-                Fecha y hora: {fechaTexto} · {horaTexto}
-              </div>
-            )}
-          </div>
-          <p className="small text-danger mb-0">
-            El horario quedará liberado inmediatamente para que otros clientes puedan reservarlo.
-          </p>
-        </div>
-      ),
-      confirmLabel: 'Sí, cancelar cita',
-      cancelLabel: 'Conservar cita',
-      variant: 'danger',
+    await ejecutarCancelacionConDialogo({
+      confirm,
+      mensaje: construirMensajeCancelacion({
+        nombreServicio:
+          servicioSeleccionado?.nombre ?? reservaCreada?.servicio?.nombre ?? 'Cita agendada',
+        nombreBarbero: resolverNombreBarbero(barberoSeleccionado, reservaCreada?.barbero),
+        fechaTexto: fechaSeleccionada ?? reservaCreada?.fecha ?? '',
+        horaTexto: horaSeleccionada ?? reservaCreada?.hora ?? '',
+        notaPie:
+          'El horario quedará liberado inmediatamente para que otros clientes puedan reservarlo.',
+      }),
+      ejecutar: async () => {
+        await cancelarInvitado.mutateAsync({ id: idCita, token });
+        reservasService.eliminarTokenGestionInvitado(idCita);
+      },
+      alFinalizar: finalizarCancelacionLocal,
     });
-
-    if (!confirmado) return;
-
-    try {
-      await cancelarInvitado.mutateAsync({ id: idCita, token });
-      reservasService.eliminarTokenGestionInvitado(idCita);
-      limpiarBorradorStorage();
-      setReservaCreada(null);
-      setReservaModificada(false);
-      setReservaId(undefined);
-      setReservaCancelada(true);
-      setBarberoFijoId(null);
-      setFechaSeleccionada(null);
-      setHoraSeleccionada(null);
-      irAPaso(1, false, {
-        paso: '1',
-        reservaId: null,
-        servicioId: null,
-        barberoId: null,
-        barberoFijo: null,
-        fecha: null,
-        hora: null,
-        token: null,
-      });
-    } catch (error: unknown) {
-      await confirm({
-        title: 'No se pudo cancelar la cita',
-        message: mapApiError(error),
-        confirmLabel: 'Entendido',
-        hideCancel: true,
-        hideConfirmIcon: true,
-        variant: 'warning',
-      });
-    }
   };
 
   const cambiarReservaDeInvitado = () => {

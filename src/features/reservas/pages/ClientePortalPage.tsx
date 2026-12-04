@@ -440,6 +440,171 @@ function FormularioVincularInvitado({
   );
 }
 
+function SeccionPerfilPortal({
+  perfil,
+  sesion,
+}: Readonly<{
+  perfil: { nombre?: string | null; apellido?: string | null; email?: string | null; telefono?: string | null } | undefined;
+  sesion: { nombre?: string | null; apellido?: string | null; email?: string | null } | null;
+}>) {
+  const actualizarPerfil = useActualizarPerfilCliente();
+  const [telefonoEditado, setTelefonoEditado] = useState<string | null>(null);
+  const telefono = telefonoEditado ?? perfil?.telefono ?? '';
+  const [guardadoExitoso, setGuardadoExitoso] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
+
+  const handleGuardarTelefono = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    setErrorGuardado(null);
+    setGuardadoExitoso(false);
+
+    if (!telefono.trim()) {
+      setErrorGuardado('Ingresa un número de WhatsApp válido.');
+      return;
+    }
+
+    try {
+      await actualizarPerfil.mutateAsync({ telefono: telefono.trim() });
+      setGuardadoExitoso(true);
+      setTimeout(() => setGuardadoExitoso(false), 4000);
+    } catch (err) {
+      setErrorGuardado(mapApiError(err));
+    }
+  };
+
+  return (
+    <section aria-labelledby="mis-datos-titulo">
+      <div className="cliente-portal__form-card">
+        <div className="mb-4">
+          <h2 id="mis-datos-titulo" className="h4 fw-bold mb-1">
+            Datos de Contacto y Notificaciones
+          </h2>
+          <p className="small text-muted mb-0">
+            Registra tu número de WhatsApp para recibir automáticamente el comprobante de cita, recordatorios previos y confirmación de cambios.
+          </p>
+        </div>
+
+        {guardadoExitoso && (
+          <output
+            className="alert d-flex align-items-center gap-2 mb-4 rounded-3 small d-block w-100"
+            style={{
+              backgroundColor: 'rgba(34, 197, 94, 0.12)',
+              border: '1px solid rgba(34, 197, 94, 0.35)',
+              color: '#16a34a',
+            }}
+          >
+            <CheckCircle2 size={18} className="flex-shrink-0" />
+            <span>Tu número de WhatsApp se guardó exitosamente. Tus próximas citas se notificarán a este número.</span>
+          </output>
+        )}
+
+        {errorGuardado && (
+          <div className="alert alert-danger mb-4 rounded-3 small" role="alert">
+            <ErrorMessage message={errorGuardado} />
+          </div>
+        )}
+
+        <form onSubmit={handleGuardarTelefono}>
+          <div className="row g-3">
+            <div className="col-12 col-sm-6">
+              <label htmlFor="cliente-perfil-nombre" className="form-label small fw-semibold text-muted">Nombre</label>
+              <div className="input-group">
+                <span className="input-group-text cliente-portal__input-addon">
+                  <User size={16} />
+                </span>
+                <input
+                  id="cliente-perfil-nombre"
+                  type="text"
+                  className="form-control cliente-portal__form-control"
+                  value={perfil?.nombre || sesion?.nombre || ''}
+                  readOnly
+                  disabled
+                />
+              </div>
+            </div>
+
+            <div className="col-12 col-sm-6">
+              <label htmlFor="cliente-perfil-apellido" className="form-label small fw-semibold text-muted">Apellido</label>
+              <input
+                id="cliente-perfil-apellido"
+                type="text"
+                className="form-control cliente-portal__form-control"
+                value={perfil?.apellido || sesion?.apellido || ''}
+                readOnly
+                disabled
+              />
+            </div>
+
+            <div className="col-12">
+              <label htmlFor="cliente-perfil-email" className="form-label small fw-semibold text-muted">
+                Correo Electrónico de Google
+              </label>
+              <div className="input-group">
+                <span className="input-group-text cliente-portal__input-addon">
+                  <Mail size={16} />
+                </span>
+                <input
+                  id="cliente-perfil-email"
+                  type="email"
+                  className="form-control cliente-portal__form-control"
+                  value={perfil?.email || sesion?.email || ''}
+                  readOnly
+                  disabled
+                />
+                <span
+                  className="input-group-text small"
+                  style={{
+                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                    color: '#16a34a',
+                    border: '1px solid rgba(34, 197, 94, 0.25)',
+                  }}
+                >
+                  Verificado
+                </span>
+              </div>
+            </div>
+
+            <div className="col-12">
+              <label htmlFor="perfil-telefono" className="form-label small fw-semibold">
+                Número de WhatsApp <span className="text-danger">*</span>
+              </label>
+              <div className="input-group">
+                <span className="input-group-text cliente-portal__input-addon">
+                  <Phone size={16} style={{ color: 'var(--portal-primary)' }} />
+                </span>
+                <input
+                  id="perfil-telefono"
+                  type="tel"
+                  className="form-control cliente-portal__form-control"
+                  placeholder="Ej. 300 123 4567"
+                  maxLength={30}
+                  value={telefono}
+                  onChange={(e) => setTelefonoEditado(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-text small text-muted mt-2">
+                📱 Mantén este número actualizado para que nuestro bot oficial te envíe el recordatorio de cita antes de tu turno.
+              </div>
+            </div>
+          </div>
+
+          <div className="d-flex justify-content-end mt-4 pt-3 border-top" style={{ borderColor: 'var(--portal-card-border)' }}>
+            <Button
+              type="submit"
+              className="btn-kyrios-save"
+              isLoading={actualizarPerfil.isPending}
+              loadingText="Guardando..."
+            >
+              Guardar WhatsApp
+            </Button>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+}
+
 export default function ClientePortalPage() {
   const navigate = useNavigate();
   const { slug: paramSlug } = useParams<{ slug?: string }>();
@@ -494,13 +659,6 @@ export default function ClientePortalPage() {
   const antelacionTexto = politicasPublicas?.reservaCancelacionAntelacionMinutos
     ? formatearAntelacionCancelacion(politicasPublicas.reservaCancelacionAntelacionMinutos)
     : null;
-  const actualizarPerfil = useActualizarPerfilCliente();
-
-  // Estado del formulario de perfil
-  const [telefonoEditado, setTelefonoEditado] = useState<string | null>(null);
-  const telefono = telefonoEditado ?? perfil?.telefono ?? '';
-  const [guardadoExitoso, setGuardadoExitoso] = useState(false);
-  const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
   const [sidebarContraido, setSidebarContraido] = useState(false);
   useBodyScrollLock(menuMovilAbierto);
@@ -522,25 +680,6 @@ export default function ClientePortalPage() {
     if (!aceptado) return;
     clientesService.cerrarSesion(slugActivo);
     void navigate(slugActivo ? `/${slugActivo}` : '/', { replace: true });
-  };
-
-  const handleGuardarTelefono = async (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    setErrorGuardado(null);
-    setGuardadoExitoso(false);
-
-    if (!telefono.trim()) {
-      setErrorGuardado('Ingresa un número de WhatsApp válido.');
-      return;
-    }
-
-    try {
-      await actualizarPerfil.mutateAsync({ telefono: telefono.trim() });
-      setGuardadoExitoso(true);
-      setTimeout(() => setGuardadoExitoso(false), 4000);
-    } catch (err) {
-      setErrorGuardado(mapApiError(err));
-    }
   };
 
   const handleCancelarCita = async (reservaId: number, nombreServicio: string, fecha: string, hora: string) => {
@@ -1031,137 +1170,7 @@ export default function ClientePortalPage() {
         )}
 
         {/* CONTENIDO PESTAÑA 2: MI WHATSAPP Y CONTACTO */}
-        {tabActiva === 'perfil' && (
-          <section aria-labelledby="mis-datos-titulo">
-            <div className="cliente-portal__form-card">
-              <div className="mb-4">
-                <h2 id="mis-datos-titulo" className="h4 fw-bold mb-1">
-                  Datos de Contacto y Notificaciones
-                </h2>
-                <p className="small text-muted mb-0">
-                  Registra tu número de WhatsApp para recibir automáticamente el comprobante de cita, recordatorios previos y confirmación de cambios.
-                </p>
-              </div>
-
-              {guardadoExitoso && (
-                <output
-                  className="alert d-flex align-items-center gap-2 mb-4 rounded-3 small d-block w-100"
-                  style={{
-                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                    border: '1px solid rgba(34, 197, 94, 0.35)',
-                    color: '#16a34a',
-                  }}
-                >
-                  <CheckCircle2 size={18} className="flex-shrink-0" />
-                  <span>Tu número de WhatsApp se guardó exitosamente. Tus próximas citas se notificarán a este número.</span>
-                </output>
-              )}
-
-              {errorGuardado && (
-                <div className="alert alert-danger mb-4 rounded-3 small" role="alert">
-                  <ErrorMessage message={errorGuardado} />
-                </div>
-              )}
-
-              <form onSubmit={handleGuardarTelefono}>
-                <div className="row g-3">
-                  <div className="col-12 col-sm-6">
-                    <label htmlFor="cliente-perfil-nombre" className="form-label small fw-semibold text-muted">Nombre</label>
-                    <div className="input-group">
-                      <span className="input-group-text cliente-portal__input-addon">
-                        <User size={16} />
-                      </span>
-                      <input
-                        id="cliente-perfil-nombre"
-                        type="text"
-                        className="form-control cliente-portal__form-control"
-                        value={perfil?.nombre || sesion?.nombre || ''}
-                        readOnly
-                        disabled
-                      />
-                    </div>
-                  </div>
-
-                  <div className="col-12 col-sm-6">
-                    <label htmlFor="cliente-perfil-apellido" className="form-label small fw-semibold text-muted">Apellido</label>
-                    <input
-                      id="cliente-perfil-apellido"
-                      type="text"
-                      className="form-control cliente-portal__form-control"
-                      value={perfil?.apellido || sesion?.apellido || ''}
-                      readOnly
-                      disabled
-                    />
-                  </div>
-
-                  <div className="col-12">
-                    <label htmlFor="cliente-perfil-email" className="form-label small fw-semibold text-muted">
-                      Correo Electrónico de Google
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text cliente-portal__input-addon">
-                        <Mail size={16} />
-                      </span>
-                      <input
-                        id="cliente-perfil-email"
-                        type="email"
-                        className="form-control cliente-portal__form-control"
-                        value={perfil?.email || sesion?.email || ''}
-                        readOnly
-                        disabled
-                      />
-                      <span
-                        className="input-group-text small"
-                        style={{
-                          backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                          color: '#16a34a',
-                          border: '1px solid rgba(34, 197, 94, 0.25)',
-                        }}
-                      >
-                        Verificado
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="col-12">
-                    <label htmlFor="perfil-telefono" className="form-label small fw-semibold">
-                      Número de WhatsApp <span className="text-danger">*</span>
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text cliente-portal__input-addon">
-                        <Phone size={16} style={{ color: 'var(--portal-primary)' }} />
-                      </span>
-                      <input
-                        id="perfil-telefono"
-                        type="tel"
-                        className="form-control cliente-portal__form-control"
-                        placeholder="Ej. 300 123 4567"
-                        maxLength={30}
-                        value={telefono}
-                        onChange={(e) => setTelefonoEditado(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="form-text small text-muted mt-2">
-                      📱 Mantén este número actualizado para que nuestro bot oficial te envíe el recordatorio de cita antes de tu turno.
-                    </div>
-                  </div>
-                </div>
-
-                <div className="d-flex justify-content-end mt-4 pt-3 border-top" style={{ borderColor: 'var(--portal-card-border)' }}>
-                  <Button
-                    type="submit"
-                    className="btn-kyrios-save"
-                    isLoading={actualizarPerfil.isPending}
-                    loadingText="Guardando..."
-                  >
-                    Guardar WhatsApp
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </section>
-        )}
+        {tabActiva === 'perfil' && <SeccionPerfilPortal perfil={perfil} sesion={sesion} />}
 
         {/* CONTENIDO PESTAÑA 3: TARJETA DE FIDELIZACIÓN */}
         {tabActiva === 'fidelizacion' && (
