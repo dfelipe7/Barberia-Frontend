@@ -595,6 +595,105 @@ async function ejecutarCancelacionConDialogo(params: {
   }
 }
 
+function BannerSesionReserva({
+  clienteSesion,
+  slugActivo,
+  rutaActual,
+  onCerrarSesion,
+}: Readonly<{
+  clienteSesion: { nombre: string; apellido?: string | null } | null;
+  slugActivo: string;
+  rutaActual: string;
+  onCerrarSesion: () => void;
+}>) {
+  return (
+    <section className="card card-surface border-0 shadow-sm mb-4">
+      <div className="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div className="d-flex align-items-center gap-3">
+          <div
+            className="rounded-circle d-flex align-items-center justify-content-center bg-primary-subtle text-primary flex-shrink-0"
+            style={{ width: 42, height: 42 }}
+            aria-hidden="true"
+          >
+            <UserRound size={20} />
+          </div>
+          <div>
+            {clienteSesion ? (
+              <>
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                  <h2 className="h6 fw-bold mb-0">
+                    {clienteSesion.nombre} {clienteSesion.apellido ?? ''}
+                  </h2>
+                  <span className="badge rounded-pill bg-success-subtle text-success border border-success-subtle small">
+                    Sesión activa
+                  </span>
+                </div>
+                <p className="small text-surface-muted mb-0">
+                  Tus reservas quedarán guardadas automáticamente en tu cuenta.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="h6 fw-bold mb-1">Reserva como invitado o con tu cuenta</h2>
+                <p className="small text-surface-muted mb-0">
+                  Con tu cuenta podrás consultar y cambiar tus citas en cualquier momento.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+        {clienteSesion ? (
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <Link
+              to={`/${slugActivo}/cliente/mi-cuenta`}
+              className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1.5"
+            >
+              <CalendarDays size={15} aria-hidden="true" />
+              <span>Mi Portal · Mis Citas</span>
+            </Link>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={onCerrarSesion}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        ) : (
+          <div className="d-flex flex-wrap gap-2">
+            <Link
+              className="btn btn-outline-secondary btn-sm"
+              to={'/' + slugActivo + '/cliente/iniciar-sesion?returnTo=' + encodeURIComponent(rutaActual)}
+              state={{ returnTo: rutaActual }}
+            >
+              Iniciar sesión
+            </Link>
+            <Link
+              className="btn btn-primary btn-sm"
+              to={'/' + slugActivo + '/cliente/registro?returnTo=' + encodeURIComponent(rutaActual)}
+              state={{ returnTo: rutaActual }}
+            >
+              Crear cuenta
+            </Link>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function resolverEstadoConsultasBarbero(
+  barberoFijoId: number | null,
+  servicios: ReadonlyArray<{ estado: string }>,
+  consultas: ReadonlyArray<{ isLoading: boolean; isError: boolean }>,
+): { cargando: boolean; conError: boolean } {
+  if (!barberoFijoId) return { cargando: false, conError: false };
+  return {
+    cargando: servicios.some((s, i) => s.estado === 'ACTIVO' && consultas[i]?.isLoading),
+    conError: servicios.some((s, i) => s.estado === 'ACTIVO' && consultas[i]?.isError),
+  };
+}
+
 export const ReservaClientePage = () => {
   const confirm = useConfirm();
   const location = useLocation();
@@ -836,14 +935,8 @@ export const ReservaClientePage = () => {
       consultasBarberosPorServicio[index]?.data,
     ),
   );
-  const cargandoServiciosDelBarbero = Boolean(barberoFijoId) && servicios.some(
-    (servicio, index) =>
-      servicio.estado === 'ACTIVO' && consultasBarberosPorServicio[index]?.isLoading,
-  );
-  const erroresServiciosDelBarbero = Boolean(barberoFijoId) && servicios.some(
-    (servicio, index) =>
-      servicio.estado === 'ACTIVO' && consultasBarberosPorServicio[index]?.isError,
-  );
+  const { cargando: cargandoServiciosDelBarbero, conError: erroresServiciosDelBarbero } =
+    resolverEstadoConsultasBarbero(barberoFijoId, servicios, consultasBarberosPorServicio);
   const ultimoServicioCompletadoId = useMemo(
     () =>
       resolverUltimoServicioCompletado(
@@ -1319,78 +1412,12 @@ export const ReservaClientePage = () => {
         <AlertaReservaCancelada onCerrar={() => setReservaCancelada(false)} />
       )}
 
-      <section className="card card-surface border-0 shadow-sm mb-4">
-        <div className="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div className="d-flex align-items-center gap-3">
-            <div
-              className="rounded-circle d-flex align-items-center justify-content-center bg-primary-subtle text-primary flex-shrink-0"
-              style={{ width: 42, height: 42 }}
-              aria-hidden="true"
-            >
-              <UserRound size={20} />
-            </div>
-            <div>
-              {clienteSesion ? (
-                <>
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <h2 className="h6 fw-bold mb-0">
-                      {clienteSesion.nombre} {clienteSesion.apellido ?? ''}
-                    </h2>
-                    <span className="badge rounded-pill bg-success-subtle text-success border border-success-subtle small">
-                      Sesión activa
-                    </span>
-                  </div>
-                  <p className="small text-surface-muted mb-0">
-                    Tus reservas quedarán guardadas automáticamente en tu cuenta.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h2 className="h6 fw-bold mb-1">Reserva como invitado o con tu cuenta</h2>
-                  <p className="small text-surface-muted mb-0">
-                    Con tu cuenta podrás consultar y cambiar tus citas en cualquier momento.
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
-          {clienteSesion ? (
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              <Link
-                to={`/${slugActivo}/cliente/mi-cuenta`}
-                className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1.5"
-              >
-                <CalendarDays size={15} aria-hidden="true" />
-                <span>Mi Portal · Mis Citas</span>
-              </Link>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary"
-                onClick={cerrarSesionCliente}
-              >
-                Cerrar sesión
-              </button>
-            </div>
-          ) : (
-            <div className="d-flex flex-wrap gap-2">
-              <Link
-                className="btn btn-outline-secondary btn-sm"
-                to={'/' + slugActivo + '/cliente/iniciar-sesion?returnTo=' + encodeURIComponent(rutaActual)}
-                state={{ returnTo: rutaActual }}
-              >
-                Iniciar sesión
-              </Link>
-              <Link
-                className="btn btn-primary btn-sm"
-                to={'/' + slugActivo + '/cliente/registro?returnTo=' + encodeURIComponent(rutaActual)}
-                state={{ returnTo: rutaActual }}
-              >
-                Crear cuenta
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
+      <BannerSesionReserva
+        clienteSesion={clienteSesion}
+        slugActivo={slugActivo}
+        rutaActual={rutaActual}
+        onCerrarSesion={cerrarSesionCliente}
+      />
 
       <div ref={inicioPasosRef} aria-hidden="true" />
       <BookingStepper
