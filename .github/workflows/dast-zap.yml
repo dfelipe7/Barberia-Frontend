@@ -1,0 +1,42 @@
+# ==============================================================================
+# TÉCNICA DE TESTING / SEGURIDAD: DAST (Dynamic Application Security Testing)
+# Subtipo: Escaneo Dinámico de Caja Negra (Black-Box Security Audit)
+# Herramienta: OWASP ZAP (Zed Attack Proxy)
+# ==============================================================================
+# Propósito:
+#   Inspeccionar la superficie web pública del frontend desplegado en staging
+#   (cabeceras HTTP, CSP, clickjacking, exposición de estáticos y librerías JS).
+# Artefacto generado:
+#   - zap_report.html descargable desde los Artefactos de GitHub Actions.
+# ==============================================================================
+
+name: DAST Security Audit (OWASP ZAP)
+
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+    branches: [ "master", "main" ]
+  workflow_dispatch:
+
+jobs:
+  dast-scan:
+    name: OWASP ZAP Dynamic Scan (Frontend Staging)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ejecutar Escaneo Dinámico OWASP ZAP (Baseline Scan sobre Staging)
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: 'https://barberia-frontend-staging.up.railway.app'
+          issue_title: 'OWASP ZAP Frontend - Alerta de Seguridad Dinámica (DAST)'
+          fail_action: false
+          allow_issue_writing: false
+
+      - name: Subir Reporte DAST (HTML) como Artefacto
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reporte-dast-frontend-owasp-zap
+          path: zap_report.html
+          retention-days: 14
